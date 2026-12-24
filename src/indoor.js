@@ -1,5 +1,6 @@
 // ---- the interior itself: loaded into this same scene, standing in its own place in the block ----
-const HOMES=Object.fromEntries(Object.entries(F.stacks).map(([id,s])=>[id,s.type.toLowerCase()+(s.mir?'_m':'')]));     // stack: interior, _m for the mirrored layout. Floor 1 has a patio, so floors 2 to 14 only
+const HOMES=Object.fromEntries(Object.entries(F.stacks).map(([id,s])=>[id,s.type.toLowerCase()+(s.mir?'_m':'')]));     // stack: interior, _m for the mirrored layout
+const homeKey=at=>HOMES[at.id]+(at.floor===1?'_p':'');     // _p: a level 1 home, with a private enclosed space (PES) where the others have a balcony
 const HOME_AT='home/',PLAN0=__HOMES__,PLANS={};
 // one entry for each interior: rooms on the plan, places to go, sun-fin bays and the outer skin its own files leave out. The mirrored layouts are worked out from the plain ones
 for(const k of new Set(Object.values(HOMES))){const t=k.split('_')[0],p=PLAN0[t],m=k!==t;if(!m){PLANS[k]={...p,t};continue}
@@ -8,8 +9,9 @@ for(const k of new Set(Object.values(HOMES))){const t=k.split('_')[0],p=PLAN0[t]
   spots:Object.fromEntries(Object.entries(p.spots).map(([r,s])=>[r,[s[0],fx(s[1]),s[2],fx(s[3]),s[4],s[5]]])),labels:p.labels.map(l=>[l[0],fx(l[1]),l[2]]),
   plan:Object.fromEntries(Object.entries(p.plan).map(([r,d])=>[r,d.replace(/([MH])([\d.]+)/g,(_,c,x)=>c+fx(+x))])),
   bays:p.bays.map(([a,b,y,n,l,r])=>[f(b),f(a),y,f(n),r,l]).reverse(),skin:p.skin.map(box),shell:p.shell.map(([a,b,c,d,x,y])=>[f(a),b,f(c),d,-x,y])}}
-const canEnter=(id,f)=>!!HOMES[id]&&f>1&&f>=F.stacks[id].from&&f<=floors;
-const balcAt=(m,floor)=>{const {id,q,u,v,outDir}=m.userData;return{q:q[0],u:u.clone(),v:v.clone(),out:outDir,y:(floor-1)*STOREY+(floor>1?.25:0),name:`#${pad(floor)}-${id}`,m,id,floor}};
+for(const k of Object.keys(PLANS)){const p=PLANS[k];PLANS[k+'_p']={...p,pes:true,name:p.name+', PES',spots:{...p.spots,balcony:['PES',...p.spots.balcony.slice(1)]},names:{...p.names,balcony:'PES'},labels:p.labels.map(l=>l[0]==='Balcony'?['PES',l[1],l[2]]:l)}}
+const canEnter=(id,f)=>!!HOMES[id]&&f>=F.stacks[id].from&&f<=floors;
+const balcAt=(m,floor)=>{const {id,q,u,v,outDir}=m.userData;return{q:q[0],u:u.clone(),v:v.clone(),out:outDir,y:(floor-1)*STOREY+(floor>1?.25:.15),name:`#${pad(floor)}-${id}`,m,id,floor}};
 const uIn=uniform(0),uGain=uniform(1),uCos=uniform(1),uSin=uniform(0),uOrg=uniform(new THREE.Vector3());   // uIn 1: the visitor is indoors, so this home is drawn in front of the block's outer model
 // sunlight inside: one fine shadow map fitted round the home being visited, taking in its own walls and furniture, the block and the towers across
 const uDay=uniform(new THREE.Color(1,1,1)),uBeam=uniform(new THREE.Color(0,0,0)),uBeamDir=uniform(new THREE.Vector3(0,1,0)),homeSun=new THREE.DirectionalLight();homeSun.castShadow=true;homeSun.shadow.mapSize.setScalar(PHONE?1024:2048);homeSun.shadow.bias=-.00012;homeSun.shadow.normalBias=.015;homeSun.shadow.radius=1.4;homeSun.shadow.autoUpdate=false;
@@ -35,7 +37,7 @@ async function loadIndoor(k,tell){if(INDOOR[k]){const h=INDOOR[k];delete INDOOR[
  // shapes: one mesh for each material in each room
  const s=meta.span/65535,[lx,ly,lz]=meta.lo;
  // gone: walls taken out in the design tool. go: pieces that show only once those walls are out; st: only until they are
- const shapes=gone=>{const by={};for(const p of meta.parts){if(p.go&&!p.go.every(i=>gone.includes(i))||p.st&&p.st.every(i=>gone.includes(i)))continue;let o=p.o;const P=new Uint16Array(bin,o,p.v*4);o+=p.v*8;const N=new Int8Array(bin,o,p.v*4);o+=p.v*4;const U=new Float32Array(bin,o,p.v*2);o+=p.v*8;const L=new Uint16Array(bin,o,p.v*2);o+=p.v*4;const I=p.w===2?new Uint16Array(bin,o,p.i):new Uint32Array(bin,o,p.i),a=new Float32Array(p.v*3),n=new Float32Array(p.v*3),l=new Float32Array(p.v*2);
+ const shapes=gone=>{const by={};for(const p of meta.parts){if(PLANS[k].pes&&(p.m==='railg'||p.m==='railk'))continue;if(p.go&&!p.go.every(i=>gone.includes(i))||p.st&&p.st.every(i=>gone.includes(i)))continue;let o=p.o;const P=new Uint16Array(bin,o,p.v*4);o+=p.v*8;const N=new Int8Array(bin,o,p.v*4);o+=p.v*4;const U=new Float32Array(bin,o,p.v*2);o+=p.v*8;const L=new Uint16Array(bin,o,p.v*2);o+=p.v*4;const I=p.w===2?new Uint16Array(bin,o,p.i):new Uint32Array(bin,o,p.i),a=new Float32Array(p.v*3),n=new Float32Array(p.v*3),l=new Float32Array(p.v*2);
   for(let i=0;i<p.v;i++){a[i*3]=P[i*4]*s+lx;a[i*3+1]=P[i*4+2]*s+lz;a[i*3+2]=-(P[i*4+1]*s+ly);/* z runs away from the balcony */n[i*3]=N[i*4]/127;n[i*3+1]=N[i*4+2]/127;n[i*3+2]=-N[i*4+1]/127;l[i*2]=L[i*2]/65535;l[i*2+1]=L[i*2+1]/65535;if(MIR){a[i*3]=W-a[i*3];n[i*3]*=-1}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('uv',new THREE.BufferAttribute(U.slice(),2));g.setAttribute('uv1',new THREE.BufferAttribute(l,2));let ix=Uint32Array.from(I);if(MIR)for(let i=0;i<ix.length;i+=3){const q=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=q}
   // the fins and ledges outside the windows are drawn below in their real finishes
@@ -112,11 +114,11 @@ function flightStep(now){const f=trip.fly;let k=Math.min(1,(now-f.s)/f.d);const 
  document.body.classList.remove('entering');trip.fly=null;if(f.back){document.body.classList.remove('walking');controls.enabled=true;controls.autoRotate=trip.auto;trip=null;resize();return}
  const bk=trip.back;setWalk(true,f.at);walk.back=bk;walk.seen=[!!sel,true]}
 async function openHome(at){const t=trip={at};goIn.hidden=true;door.hidden=false;say('Unlocking '+at.name,0);
- try{const H=await loadIndoor(HOMES[at.id],f=>{if(trip===t)say(f<.85?'Unlocking '+at.name:'Opening the curtains',f)});if(trip!==t)return;t.H=H;say('Come in',1)}
- catch(e){console.error(e);if(trip!==t)return;say(`${at.name} could not open. The balcony view still works.`,0);t.dead=true;setTimeout(()=>{if(trip===t&&!t.fly)trip=null;if(!trip)door.hidden=true;goIn.hidden=!(walk.balc&&!inside)},5000)}}
+ try{const H=await loadIndoor(homeKey(at),f=>{if(trip===t)say(f<.85?'Unlocking '+at.name:'Opening the curtains',f)});if(trip!==t)return;t.H=H;say('Come in',1)}
+ catch(e){console.error(e);if(trip!==t)return;say(`${at.name} could not open. ${at.floor>1?'The balcony view still works.':'You can still look around from the PES.'}`,0);t.dead=true;setTimeout(()=>{if(trip===t&&!t.fly)trip=null;if(!trip)door.hidden=true;goIn.hidden=!(walk.balc&&!inside)},5000)}}
 let cut=null;       // the piece of the block's outer model that the real home replaces
-const homeXY=(at,x,z)=>{const c=[at.q[0]+(at.u.x+at.v.x)/2,at.q[1]+(at.u.z+at.v.z)/2],o=at.out,dx=x-c[0],dz=z-c[1],P=PLANS[HOMES[at.id]].mid;return[-dx*o.z+dz*o.x+P[0],dx*o.x+dz*o.z-at.v.length()/2+P[1]]};
-function trimmed(list){if(!cut)return list;const E=PLANS[HOMES[cut.id]].ext,y0=cut.y+.05,y1=cut.y+2.8,out=[],p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+const homeXY=(at,x,z)=>{const c=[at.q[0]+(at.u.x+at.v.x)/2,at.q[1]+(at.u.z+at.v.z)/2],o=at.out,dx=x-c[0],dz=z-c[1],P=PLANS[homeKey(at)].mid;return[-dx*o.z+dz*o.x+P[0],dx*o.x+dz*o.z-at.v.length()/2+P[1]]};
+function trimmed(list){if(!cut)return list;const E=PLANS[homeKey(cut)].ext,y0=cut.y+.05,y1=cut.y+2.8,out=[],p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3();
  for(const m of list){m.decompose(p,q,s);const a=p.y-s.y/2,b=p.y+s.y/2;if(b<=y0||a>=y1){out.push(m);continue}const [x,y]=homeXY(cut,p.x,p.z);if(x<E[0]||x>E[2]||y<E[1]||y>E[3]){out.push(m);continue}
   for(const [c,d] of [[a,cut.y-.2],[cut.y+3.1,b]])if(s.y>4&&d-c>.2)out.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x,(c+d)/2,p.z),q,new THREE.Vector3(s.x,d-c,s.z)))}return out}
 function stepIn(){const {at,H}=trip,g=H.group,th=Math.atan2(-at.out.x,-at.out.z),B=walk.balc,[x,y]=homeXY(at,camera.position.x,camera.position.z);cut=at;build();hl.visible=false;if(pin)pin.visible=false;

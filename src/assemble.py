@@ -9,7 +9,7 @@ disc=sub(disc,'id="discOk"','id="discOk" class="btn main"')
 disc=sub(disc,'are included as simplified blocks (HDB heights estimated from storey counts)','are included as simplified blocks; the condos across the TPE')
 disc=sub(disc,'the condos across the TPE; other roads,','the condos across the TPE, other roads,')
 i=disc.index('Zip blind reductions');i=disc.rindex('<li',0,i)
-disc=disc[:i]+'<li><b>Neighbouring buildings are a likeness.</b> Outlines come from the map and heights from published floor counts. Their colours, windows and balconies are generic, and Parktown Residence is shown finished although it is still being built.</li>\n    <li><b>The home interior and furniture are indicative.</b> The walk-in homes are the nine unit types traced from their floor plans, mirrored where a stack is, and shown the same for every stack of that type. Measure on site before buying furniture or planning works.</li>\n    '+disc[i:]
+disc=disc[:i]+'<li><b>Neighbouring buildings are a likeness.</b> Outlines come from the map and heights from published floor counts. Their colours, windows and balconies are generic, and Parktown Residence is shown finished although it is still being built.</li>\n    <li><b>The home interior and furniture are indicative.</b> The walk-in homes are the nine unit types traced from their floor plans, mirrored where a stack is, and shown the same for every stack of that type. Level 1 homes use the same layout with a private enclosed space (PES) in place of the balcony; its size and edges are assumed. Measure on site before buying furniture or planning works.</li>\n    '+disc[i:]
 note=re.findall(r'<p class="note">(Built on.*?)</p>',seg(130,146),re.S)[0]
 head=sub(sub(head,'/*DISC*/',disc),'/*NOTE*/',note)
 F=seg(327,327)

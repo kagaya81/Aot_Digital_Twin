@@ -34,7 +34,7 @@ function showUnit(m,floor,fly=true){
  pin.position.set((q[0][0]+q[1][0])/2,floor?Math.min(floor,floors)*STOREY+.6:h+4,(q[0][1]+q[1][1])/2);
  const ti=TYPEINFO[m.userData.data.type];
  info.innerHTML=`<div class="big">${pk}</div><div class="where">Block ${block}${floor?`, storey ${floor} of 14`:''}</div>
- <dl class="facts"><dt>Balcony faces</dt><dd>${compassOf(m)[0].toUpperCase()+compassOf(m).slice(1)}</dd>${ti?`<dt>Type</dt><dd>${ti}</dd>`:''}<dt>Safety</dt><dd>${feature(id)}</dd></dl>
+ <dl class="facts"><dt>${floor===1?'PES':'Balcony'} faces</dt><dd>${compassOf(m)[0].toUpperCase()+compassOf(m).slice(1)}</dd>${ti?`<dt>Type</dt><dd>${ti}</dd>`:''}<dt>Safety</dt><dd>${feature(id)}</dd></dl>
  <div class="acts">${floor?`${canEnter(id,floor)?'<button id="enter" class="btn main">Enter this unit</button>':'<button id="fromUnit" class="btn main">Stand on the balcony</button>'}`:''}<button id="zoomTo" class="btn">See the stack</button></div>`;
  document.getElementById('zoomTo').onclick=()=>{flyTo(c.clone().addScaledVector(outDir,50).setY(h+35),c.clone().setY(h*.45));peek()};
  const fu=document.getElementById('fromUnit');
