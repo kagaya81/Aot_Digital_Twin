@@ -22,7 +22,7 @@
   screen(wrap([[672,540],[640,551],[600,557],[566,556],[549,540],[546,515],[551,496],[566,486],[600,489],[630,489]].reverse(),PHONE?20:34).map(p=>p),3.1,10.3,bulge,{ribs:3});
   screen(wrap([[672,420],[678,392],[688,360],[699,334],[712,328],[745,340],[782,358],[794,372],[786,388]],PHONE?20:34).map(p=>[p[0],p[1],-p[2],-p[3]]),3.1,10.3,bulge,{ribs:3});
   // tree court
-  {const c=W2([777,433]);const ped=add(new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.3,.7,32),mPlanter));ped.position.set(c.x,.35,c.z);
+  {const c=W2([777,433]);const ped=add(new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.3,1.1,32),mPlanter));ped.position.set(c.x,.15,c.z);
    screen(ringPath(c,3.7,3.7,PHONE?20:32),.7,11,k=>.15+1.25*Math.sin(Math.PI*Math.min(1,k*.75+.12)),{ribs:4,closed:true,keep:(y,t)=>y<3.9||y>7.9||(t>.55&&t<.8)});
    COURT.push([c.x,c.z,2.7,10.4])}
   label('Clubhouse · Gym & Function Rooms',[668,445],14)}
@@ -72,13 +72,14 @@
   const l=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.05,16),lampMat);l.position.set(c.x,H-.09,c.z);g.add(l)}
  villa([258,481],5,4.1,.25,1.6);label('Forest Villa Dining',[258,481],9);villa([355,474],4.7,4,-.25,1.6);label('Forest Gourmet Dining',[357,474],9);
 
- // lobby paving under the raised blocks
- {const m=M(0xffffff,{map:roofTex,roughness:.55,color:0xb9b5ad});for(const id of LOBBY){const q=new THREE.Mesh(extrude(shapeOf(F.stacks[id].poly),.03,.07),m);q.receiveShadow=true;g.add(q)}
-  const j=new THREE.Mesh(extrude(shapeOf([[556,1016],[676,972],[700,1054],[582,1098]]),.03,.05),m);j.receiveShadow=true;g.add(j)}
+ // one continuous paved floor under the raised lobby blocks
+ {const t=roofTex.clone();t.repeat.set(1/5,1/5);t.needsUpdate=true;const q=new THREE.Mesh(extrude(shapeOf(PAVED),.03,.04),M(0xb9b5ad,{map:t,roughness:.55}));q.receiveShadow=true;g.add(q)}
+ // planters for the trees standing in the Grand Alley water channels
+ for(const [x,y,r] of F.trees)if(F.pools.some(p=>p.o.length===4&&inPoly([x,y],p.o))){const c=W2([x,y]),q=Math.min(.95,r*S),b=add(new THREE.Mesh(new THREE.CylinderGeometry(q,q,.8,20),mPlanter));b.position.set(c.x,.02,c.z);const t=add(new THREE.Mesh(new THREE.CylinderGeometry(q*.86,q*.86,.06,20),mRoofG));t.position.set(c.x,.44,c.z)}
  // sun loungers and woven hammock shells
- {const lg=(p,deg,s=1)=>{const c=W2(p),q=new THREE.Quaternion().setFromAxisAngle(_Yf,yawOf(deg)),m=new THREE.Matrix4(),pu=(x,y,l,h,rz)=>{const r=new THREE.Quaternion().setFromAxisAngle(V3(0,0,1),rz),v=V3(x,y,0).applyQuaternion(q);m.compose(v.add(c),q.clone().multiply(r),V3(l,h,.68));cream.push(m.clone())};pu(-.25,.42,1.35,.14,0);pu(.72,.66,.75,.12,.7)};
+ {const lg=(p,deg,wet=0)=>{const c=W2(p);c.y=-wet;const q=new THREE.Quaternion().setFromAxisAngle(_Yf,yawOf(deg)),m=new THREE.Matrix4(),pu=(x,y,l,h,rz)=>{const r=new THREE.Quaternion().setFromAxisAngle(V3(0,0,1),rz),v=V3(x,y,0).applyQuaternion(q);m.compose(v.add(c),q.clone().multiply(r),V3(l,h,.68));cream.push(m.clone())};pu(-.25,.42,1.35,.14,0);pu(.72,.66,.75,.12,.7);pu(-.2,.17,1.05,.36,0)};
   for(let i=0;i<5;i++)lg([486+i*3.4,936+i*12],-18);for(const p of [[472,1000],[480,996]])lg(p,72);
-  for(let i=0;i<4;i++)lg([787+i*9,550-i*5],58);for(let i=0;i<4;i++)lg([697+i*9.5,627-i*7],-125);for(let i=0;i<4;i++)lg([926+i*2,1072+i*8.5],-18);
+  for(let i=0;i<4;i++)lg([787+i*9,550-i*5],58,.2);for(let i=0;i<4;i++)lg([697+i*9.5,627-i*7],-125);for(let i=0;i<4;i++)lg([926+i*2,1072+i*8.5],-18);
   const sg=new THREE.SphereGeometry(1.25,20,12,0,6.2832,0,1.75),sm=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8,side:THREE.DoubleSide});
   for(const [p,ry] of [[[974,731],.5],[[985,724],1.4],[[762,840],.4],[[775,835],1.3],[[854,788],.9]]){const c=W2(p),o=add(new THREE.Mesh(sg,sm));o.position.set(c.x,1.15,c.z);o.rotation.set(0,ry,1.15);const s=add(new THREE.Mesh(new THREE.CylinderGeometry(.95,.8,.35,18),mWhite));s.position.set(c.x,.5,c.z)}}
 

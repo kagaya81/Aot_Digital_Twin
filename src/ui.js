@@ -35,12 +35,11 @@ function showUnit(m,floor,fly=true){
  const ti=TYPEINFO[m.userData.data.type];
  info.innerHTML=`<div class="big">${pk}</div><div class="where">Block ${block}${floor?`, storey ${floor} of 14`:''}</div>
  <dl class="facts"><dt>Balcony faces</dt><dd>${compassOf(m)[0].toUpperCase()+compassOf(m).slice(1)}</dd>${ti?`<dt>Type</dt><dd>${ti}</dd>`:''}<dt>Safety</dt><dd>${feature(id)}</dd></dl>
- <div class="acts">${floor?`<button id="fromUnit" class="btn main">Stand on the balcony</button>`:''}<button id="zoomTo" class="btn">See the stack</button></div>`;
+ <div class="acts">${floor?`${canEnter(id,floor)?'<button id="enter" class="btn main">Enter this unit</button>':'<button id="fromUnit" class="btn main">Stand on the balcony</button>'}`:''}<button id="zoomTo" class="btn">See the stack</button></div>`;
  document.getElementById('zoomTo').onclick=()=>{flyTo(c.clone().addScaledVector(outDir,50).setY(h+35),c.clone().setY(h*.45));peek()};
  const fu=document.getElementById('fromUnit');
- if(fu)fu.onclick=()=>{const y=(floor-1)*STOREY+1.8;
-  const e=new THREE.Vector3(q[0][0],y,q[0][1]).addScaledVector(u,.5).addScaledVector(v,.75);
-  flyTo(e,e.clone().addScaledVector(outDir,80).setY(y-5));peek()};
+ if(fu)fu.onclick=()=>setWalk(true,balcAt(m,floor));
+ const en=document.getElementById('enter');if(en)en.onclick=()=>enterUnit(m,floor);
  if(floor){const nz=noiseFor(id,floor);info.insertAdjacentHTML('beforeend',noiseHTML(nz,id));if(paths.visible)drawPaths(nz);
   const pb=document.getElementById('paths');pb.onclick=()=>{paths.visible=!paths.visible;pb.setAttribute('aria-pressed',paths.visible);if(paths.visible){drawPaths(nz);flyTo(c.clone().addScaledVector(outDir,-60).add(new THREE.Vector3(60,170,40)),c.clone().setY(10));peek()}}}else paths.visible=false;
  drawBlinds();redraw();
@@ -72,7 +71,7 @@ document.getElementById('compass').onclick=()=>{if(walk.on){walk.yaw=0;return}co
 
 // picking
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();const tip=document.getElementById('tip');let down=null;
-function pick(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(stacks,true)[0];return h&&{g:h.object.userData.stack,f:Math.min(floors,Math.max(1,Math.ceil(h.point.y/STOREY)))}}
+function pick(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);const h=ray.intersectObjects(stacks,true)[0];return h&&{g:h.object.userData.stack,f:Math.min(floors,Math.max(F.stacks[h.object.userData.stack.userData.id].from,Math.ceil(h.point.y/STOREY)))}}
 renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 renderer.domElement.addEventListener('pointerup',e=>{if(walk.on||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const h=pick(e);if(h){openTab('unit');showUnit(h.g,h.f,false)}});
 renderer.domElement.addEventListener('pointermove',e=>{if(walk.on||e.pointerType!=='mouse')return;const h=e.buttons?null:pick(e);if(h){tip.style.display='block';tip.textContent=`#${pad(h.f)}-${h.g.userData.id}, Blk ${h.g.userData.block}`;tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+10+'px';renderer.domElement.style.cursor='pointer'}else{tip.style.display='none';renderer.domElement.style.cursor=''}});
@@ -85,6 +84,7 @@ document.getElementById('find').onsubmit=e=>{e.preventDefault();const q=document
  const id=pad(+mm[2]),f=mm[1]?+mm[1]:0;const m=stacks.find(s=>s.userData.id===id);
  if(!m){info.textContent=`Stack ${id} is not on the plan. Stacks run from 01 to 56.`;return}
  if(f&&(f<1||f>14)){info.textContent='Floors run from 01 to 14.';return}
+ if(f&&f<F.stacks[id].from){info.textContent=`Homes in stack ${id} start from floor ${pad(F.stacks[id].from)}.`;return}
  if(f>floors){floors=14;fl.value=14;flOut.textContent=14;build()}
  showUnit(m,f)};
 
@@ -92,7 +92,7 @@ document.getElementById('find').onsubmit=e=>{e.preventDefault();const q=document
 const modeBox=document.getElementById('mode');
 modeBox.onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;mode=m;for(const b of modeBox.children)b.setAttribute('aria-pressed',b.dataset.m===m);
  document.getElementById('keySafety').hidden=m!=='safety';document.getElementById('keyNoise').hidden=m!=='noise';build()};
-function noiseSummary(){let n=0,o=0;const IL=ZIPIL[zip];for(const k in NTAB)for(let f=2;f<=14;f++){n++;if(NTAB[k][f-1][0]-IL>=67)o++}
+function noiseSummary(){let n=0,o=0;const IL=ZIPIL[zip];for(const k in NTAB)for(let f=Math.max(2,F.stacks[k].from);f<=14;f++){n++;if(NTAB[k][f-1][0]-IL>=67)o++}
  document.getElementById('noiseSum').textContent=`Peak hour, floors 2 to 14${IL?', blinds down':''}: ${o} of ${n} balconies at 67 dBA or above. Floor 1 shows floor 2.`;
  document.getElementById('zipLegend').innerHTML=zipCtl()}
 noiseSummary();
@@ -108,10 +108,10 @@ fl.oninput=()=>{floors=+fl.value;flOut.textContent=floors;build()};
 // sun: position for Singapore, sky colours and night lighting
 const hour=document.getElementById('hour'),season=document.getElementById('season'),hourOut=document.getElementById('hourOut'),timesBox=document.getElementById('times');
 const C3=(r,g,b)=>new THREE.Color(r,g,b),smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
-let envT=0;
+let envT=0,sunBusy=0,sunPlay=0,sunTick=0;
 // keep the shadow map tight around what is on screen, so nearby shadows are crisp
 const sunAt=new THREE.Vector3(0,1,0),shC=new THREE.Vector3(1e6,0,0);let shR=0;
-function fitShadow(force){const c=walk.on?camera.position:controls.target,d=walk.on?0:camera.position.distanceTo(controls.target),R=walk.on?75:d<75?85:d<170?140:210,cx=R===210?0:c.x,cz=R===210?0:c.z;
+function fitShadow(force){const c=walk.on?camera.position:controls.target,d=walk.on?0:camera.position.distanceTo(controls.target),R=walk.balc?210:walk.on?75:d<75?85:d<170?140:210,cx=R===210?0:c.x,cz=R===210?0:c.z;
  if(!force&&R===shR&&Math.hypot(cx-shC.x,cz-shC.z)<R*.22)return;shR=R;shC.set(cx,0,cz);sun.target.position.copy(shC);sun.target.updateMatrixWorld();sun.position.copy(shC).addScaledVector(sunAt,420);const k=sun.shadow.camera;k.left=k.bottom=-R;k.right=k.top=R;k.updateProjectionMatrix();redraw()}
 function setSun(){const t=+hour.value,d=+season.value*Math.PI/180,lat=1.35*Math.PI/180,Ha=(t-13.08)*15*Math.PI/180;
  const e=-Math.cos(d)*Math.sin(Ha),n=Math.cos(lat)*Math.sin(d)-Math.sin(lat)*Math.cos(d)*Math.cos(Ha),u=Math.sin(lat)*Math.sin(d)+Math.cos(lat)*Math.cos(d)*Math.cos(Ha);
@@ -126,10 +126,20 @@ function setSun(){const t=+hour.value,d=+season.value*Math.PI/180,lat=1.35*Math.
  for(const [m,k] of NIGHT)m.emissiveIntensity=k*night;for(const o of nightOnly){o.visible=night>.12;if(o.material.opacity!==undefined&&o.userData.op)o.material.opacity=o.userData.op*night}
  const hh=Math.floor(t),mi=Math.round((t-hh)*60);hourOut.textContent=`${((hh+11)%12)+1}:${String(mi).padStart(2,'0')} ${hh<12?'am':'pm'}`;
  for(const b of timesBox.children)b.setAttribute('aria-pressed',+b.dataset.t===t);
- clearTimeout(envT);if(!envRT)env();else envT=setTimeout(env,60);fitShadow(true)}
+ syncSunBar(t,Math.asin(u)*180/Math.PI,Math.atan2(e,n)*180/Math.PI);sunBusy=performance.now();
+ if(!envRT)env();else if(!envT)envT=setTimeout(()=>{envT=0;env()},PHONE?320:160);fitShadow(true);lightHome(u)}
 // the sky itself lights the scene and shows in glass and water
-function env(){skyU.disc.value=0;syncSky();const old=envRT;envRT=pmrem.fromScene(envScene,.02,.1,50);skyU.disc.value=1;syncSky();scene.environment=envRT.texture;old?.dispose();thumbsStale=true}
+function env(){skyU.disc.value=0;syncSky();envRT=pmrem.fromScene(envScene,.02,.1,50,envRT?{renderTarget:envRT}:{});skyU.disc.value=1;syncSky();scene.environment=envRT.texture;thumbsStale=true}
 let thumbsStale=true;
+// the same controls in a small box while walking or inside a home
+const hour2=document.getElementById('hour2'),season2=document.getElementById('season2'),sunBox=document.getElementById('sunBox'),sunBtn=document.getElementById('sunBtn'),playBtn=document.getElementById('sunPlay');season2.innerHTML=season.innerHTML;
+function syncSunBar(t,alt,az){hour2.value=t;hour2.setAttribute('aria-valuetext',hourOut.textContent);season2.value=season.value;document.getElementById('hourOut2').textContent=document.getElementById('sunBtnT').textContent=hourOut.textContent;
+ const D=['north','north-east','east','south-east','south','south-west','west','north-west'];document.getElementById('sunWhere').textContent=alt<.9?(uNight.value>.6?'The sun is down':'The sun is at the horizon'):alt>80?'Sun almost overhead':`Sun in the ${D[((Math.round(az/45)%8)+8)%8]}, ${Math.round(alt)}°\u00a0up`}
+const playSun=on=>{sunPlay=on;playBtn.setAttribute('aria-label',on?'Pause':'Play the day');playBtn.classList.toggle('on',!!on);if(on&&+hour.value>19.2){hour.value=7;setSun()}};
+// one pass from 7 am to 7.15 pm takes about 20 seconds
+function sunStep(now,dt){sunPlay+=dt;if(now-sunTick<(PHONE?110:60))return;sunTick=now;const t=+hour.value+(sunPlay-1)*.61;sunPlay=1;if(t>=19.25){hour.value=19.25;setSun();playSun(0)}else{hour.value=t;setSun()}}
+playBtn.onclick=()=>playSun(sunPlay?0:1);hour2.oninput=()=>{playSun(0);hour.value=hour2.value;setSun()};season2.onchange=()=>{season.value=season2.value;setSun()};
+const openSun=on=>{sunBox.hidden=!on;sunBtn.hidden=on;if(!on)playSun(0);(on?hour2:sunBtn).focus({preventScroll:true})};sunBtn.onclick=()=>openSun(true);document.getElementById('sunClose').onclick=()=>openSun(false);
 hour.oninput=setSun;season.onchange=setSun;timesBox.onclick=e=>{const t=e.target.dataset.t;if(t){hour.value=t;setSun()}};
 
 // facilities picker
@@ -151,9 +161,11 @@ const lb=document.getElementById('labels');lb.onclick=()=>{const on=lb.getAttrib
 const spin=document.getElementById('spin');controls.autoRotateSpeed=.6;spin.onclick=()=>{controls.autoRotate=!controls.autoRotate;spin.setAttribute('aria-pressed',controls.autoRotate)};
 
 /*WALK*/
+/*HOME*/
+/*STUDIO*/
 // size: the model is centred in the part of the screen the panel leaves free
 let off=[0,0],offTo=[0,0];
-function frame(){const w=view.clientWidth,h=view.clientHeight;offTo=walk.on?[0,0]:small()?[0,(panel.classList.contains('min')?126:Math.min(.56*h,520))/2]:[-184,0]}
+function frame(){const w=view.clientWidth,h=view.clientHeight;offTo=walk.on||trip&&trip.fly?[0,0]:small()?[0,(panel.classList.contains('min')?126:Math.min(.56*h,520))/2]:[-184,0]}
 function resize(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=walk.on?(w<h?74:62):w<h?56:45;frame();off=[...offTo];camera.setViewOffset(w,h,off[0],off[1],w,h);0}
 new ResizeObserver(resize).observe(view);resize();
 await step('Raising the blocks',.8);
@@ -162,8 +174,8 @@ build();setSun();
 let pipe=null,outAO=null,outPlain=null;
 if(TOP){pipe=new THREE.RenderPipeline(renderer);const main=pass(scene,camera,{samples:4}),grade=c=>{const v=smoothstep(.95,.35,screenUV.sub(.5).length());return vec4(saturation(c.add(bloom(c,PHONE?.12:.16,.55,1.15)).rgb,1.05).mul(v.mul(.12).add(.88)),1)};outPlain=grade(main);
  if(TOP===2){const pre=pass(scene,camera,{samples:0});pre.transparent=false;pre.setMRT(mrt({output:normalView}));const gt=ao(pre.getTextureNode('depth'),pre.getTextureNode(),camera);gt.resolutionScale=.5;gt.radius.value=2.6;gt.thickness.value=2.5;gt.scale.value=1.35;gt.samples.value=12;
-  const lit=pass(scene,camera,{samples:4});lit.contextNode=builtinAOContext(gt.getTextureNode().sample(screenUV).r);outAO=grade(lit)}}
-function setTier(t){tier=Math.min(TOP,t);if(pipe&&tier){pipe.outputNode=tier===2?outAO:outPlain;pipe.needsUpdate=true}for(const b of qBox.children)b.setAttribute('aria-pressed',(b.dataset.q==='fast')===(tier===0))}
+  const lit=pass(scene,camera,{samples:4});const soft=denoise(gt.getTextureNode(),{depth:pre.getTextureNode('depth'),normal:pre.getTextureNode(),camera});lit.contextNode=builtinAOContext(soft.getTextureNode().sample(screenUV).r);outAO=grade(lit)}}
+function setTier(t){tier=Math.min(TOP,t);if(pipe&&tier){pipe.outputNode=tier===2&&!inside?outAO:outPlain;pipe.needsUpdate=true}for(const b of qBox.children)b.setAttribute('aria-pressed',(b.dataset.q==='fast')===(tier===0))}
 let mirrorOn=false;
 const draw=()=>{if(mirrorOn)drawMirror([lawnGrass,plane,lawn]);if(tier)pipe.render();else renderer.render(scene,camera)};
 const qBox=document.getElementById('quality');document.getElementById('engine').textContent=GPU?'Drawn with WebGPU.':'Drawn with WebGL 2, '+(wantGL?'as chosen.':'because WebGPU is not available in this browser.');document.getElementById('qWrap').hidden=!TOP;
@@ -180,19 +192,20 @@ function thumb(i){const [a,b]=vp(i),cv=vbox.children[i].firstChild,w=view.client
 const needle=document.getElementById('needle'),dirV=new THREE.Vector3();
 let lastT=performance.now(),frames=0,slow=0,born=lastT;
 renderer.setAnimationLoop(now=>{const raw=now-lastT,dt=Math.min(.1,raw/1000);lastT=now;frames++;
+ if(studio&&studio.rest)return;if(trip)tripStep(now);if(sunPlay)sunStep(now,dt);
  if(!CALM)tpe.update(dt);
  if(fly){let k=Math.min(1,(now-fly.s)/1500);k=k<.5?4*k*k*k:1-(-2*k+2)**3/2;camera.position.lerpVectors(fly.p0,fly.p1,k);controls.target.lerpVectors(fly.t0,fly.t1,k);if(k>=1)fly=null}
  if(Math.abs(off[1]-offTo[1])+Math.abs(off[0]-offTo[0])>.5){const k=CALM?1:Math.min(1,dt*9);off=off.map((v,i)=>v+(offTo[i]-v)*k);camera.setViewOffset(view.clientWidth,view.clientHeight,off[0],off[1],view.clientWidth,view.clientHeight)}
- if(walk.on)walkStep(dt);else controls.update();
+ if(walk.on)walkStep(dt);else if(!(trip&&trip.fly))controls.update();
  camera.getWorldDirection(dirV);needle.style.transform=`rotate(${Math.atan2(dirV.x,-dirV.z)*-180/Math.PI}deg)`;
  if(!walk.on&&thumbsStale&&!document.getElementById('p-places').hidden&&!fly&&now-born>1200&&!(small()&&panel.classList.contains('min'))){thumbsStale=false;tq=VIEWS.map((_,i)=>i)}
  if(!walk.on&&tq.length&&!fly&&frames%6===0)thumb(tq.shift());
- dome.position.copy(camera.position);if(frames%10===1){fitShadow(false);mirrorOn=tier===2&&camera.position.y<70;setWater(mirrorOn)}if(tier===2&&walk.on)grassAt(walk.x,walk.z);else lawnGrass.visible=false;
- if(!renderer.reversedDepthBuffer){const n=walk.on?.2:Math.max(.25,camera.position.distanceTo(controls.target)*.004);if(Math.abs(n-camera.near)>.05){camera.near=n;camera.updateProjectionMatrix()}}
+ dome.position.copy(camera.position);if(frames%10===1){fitShadow(false);mirrorOn=tier===2&&camera.position.y<70;setWater(mirrorOn)}if(tier===2&&walk.on&&!walk.balc)grassAt(walk.x,walk.z);else lawnGrass.visible=false;
+ if(!renderer.reversedDepthBuffer){const n=inside?.06:walk.on?.2:Math.max(.25,camera.position.distanceTo(controls.target)*.004);if(Math.abs(n-camera.near)>.02){camera.near=n;camera.updateProjectionMatrix()}}
  draw();placeTags();
  if(frames===2){step('Ready',1);loadEl.classList.add('done');setTimeout(()=>loadEl.remove(),700);tpe.update(0)}
  // keep it smooth: lower the drawing resolution if frames are slow
- if(frames>40&&!tq.length&&raw<400){slow=slow*.95+raw*.05;if(!forced&&slow>34&&tier>1&&frames%60===0){setTier(tier-1);slow=16}else if(slow>30&&dpr>1&&frames%60===0){dpr=Math.max(1,dpr-.25);renderer.setPixelRatio(dpr);resize()}}});
+ if(frames>40&&!tq.length&&raw<400&&now-sunBusy>600){slow=slow*.95+raw*.05;if(!forced&&slow>34&&tier>1&&frames%60===0){setTier(tier-1);slow=16}else if(slow>30&&dpr>1&&frames%60===0){dpr=Math.max(1,dpr-.25);renderer.setPixelRatio(dpr);resize()}}});
 }
 </script>
 <script>

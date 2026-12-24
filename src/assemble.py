@@ -6,10 +6,15 @@ def sub(s,a,b,n=1):
 head=open('head.html').read()
 disc=seg(1,147);disc=disc[disc.index('<div id="disc"'):disc.index('<div id="view">')].rstrip()
 disc=sub(disc,'id="discOk"','id="discOk" class="btn main"')
+disc=sub(disc,'are included as simplified blocks (HDB heights estimated from storey counts)','are included as simplified blocks; the condos across the TPE')
+disc=sub(disc,'the condos across the TPE; other roads,','the condos across the TPE, other roads,')
+i=disc.index('Zip blind reductions');i=disc.rindex('<li',0,i)
+disc=disc[:i]+'<li><b>Neighbouring buildings are a likeness.</b> Outlines come from the map and heights from published floor counts. Their colours, windows and balconies are generic, and Parktown Residence is shown finished although it is still being built.</li>\n    <li><b>The home interior and furniture are indicative.</b> The walk-in homes are the nine unit types traced from their floor plans, mirrored where a stack is, and shown the same for every stack of that type. Measure on site before buying furniture or planning works.</li>\n    '+disc[i:]
 note=re.findall(r'<p class="note">(Built on.*?)</p>',seg(130,146),re.S)[0]
 head=sub(sub(head,'/*DISC*/',disc),'/*NOTE*/',note)
 F=seg(327,327)
 m1=sub(sub(open('m1.js').read(),'/*F*/',F),'__SHRUBS__',open('../shrubs.json').read())
+m1=sub(m1,'__POOLS__',open('../pools_auto.json').read());m1=sub(m1,'__STACKS__',open('../stacks2.json').read());m1=sub(m1,'__FAR__',open('../far.json').read()+';{const q='+open('../near.json').read()+';F.nb.tenet=q.tenet;F.nb.hdb=q.hdb;F.far.r.push(...q.r);F.far.p.push(...q.p);F.far.d=q.d}')
 m0=seg(267,299)
 m0=sub(m0,"['Aerial',[1900,2350,360],[1050,950,0]]",open('aerial.txt').read().strip())
 m0=sub(m0,"['50 m lap pool',[150,1085,2.5],[500,945,4]]","['50 m lap pool',[180,1100,2.4],[560,930,9]]")
@@ -42,12 +47,13 @@ fac=sub(fac,"  const [ix,iz]=toW([614,1185])","  glowPoints(glowAt,0xffcf94,6,.5
 fac=sub(fac,"FAC=[], rr=","FAC=[], glowAt=[], rr=")
 fac=sub(fac,"'#e8453c','#f2c84b','#3fa9f5','#7bd36b','#f08bd0'","'#8f9a84','#d3cdb8','#77806f','#b9b7a4','#5f6a63'");fac=sub(fac,'3+rr()*3,0,7','9+rr()*14,0,7');fac=sub(fac,'i<60','i<34')
 # timber decks around pods etc keep their shapes; the drive from the gate to the street
+i=fac.index("  const mid=lerp(lerp(P[0],P[1],.5)");j=fac.index("  label('Guardhouse'");fac=fac[:i]+fac[j:]   # no booth under the entrance canopy
 fac=sub(fac," // guardhouse: flat gantry"," {const dr=new THREE.Mesh(extrude(shapeOf([[528,1262],[618,1271],[628,1296],[652,1322],[486,1299],[516,1288]]),.02,.2),M(0x62615e,{roughness:.95}));dr.receiveShadow=true;g.add(dr)}\n // guardhouse: flat gantry")
 i=fac.index(' // Clubhouse: curved');j=fac.index(' // main drop-off:')
 k=fac.index(' // rock climbing wall (23)');k2=fac.index(' // adventure playground (64)')
 rock=fac[k:k2].split('\n',1)[1]
 fac=fac[:i]+open('fac2.js').read().replace('/*ROCK*/',rock)+fac[j:]
-fac=sub(fac,"const facLabels=[]","const timberRib=new THREE.MeshStandardMaterial({color:0x8a5f33,roughness:.55,metalness:.15}),COURT=[],SLIDE=[],_Yf=new THREE.Vector3(0,1,0);\nconst facLabels=[]")
+fac=sub(fac,"const facLabels=[]","const PAVED=[[713,1060],[718,1074],[690,1086],[633,1106],[608,1114],[566,1118],[554,1108],[544,1048],[534,1021],[556,1002],[616,980],[654,969],[683,972],[705,1032]];\nconst timberRib=new THREE.MeshStandardMaterial({color:0x8a5f33,roughness:.55,metalness:.15}),COURT=[],SLIDE=[],_Yf=new THREE.Vector3(0,1,0);\nconst facLabels=[]")
 # tall trees in the courtyard and clubhouse screen
 fac+='''
 {const r=rnd(33),n=COURT.length,L=LOBES[1].concat([[.1,.62,.05,.42]]),lv=new THREE.InstancedMesh(cards(L,PHONE?9:14,88),TREE.leaf,n),tk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.55,1,1,8).translate(0,.5,0),TREE.bark,n),M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();
@@ -85,17 +91,25 @@ nb=seg(595,616)
 i=nb.index("{const nbLabel=");j=nb.index(" const tg=glassTex.clone()")
 nb=nb[:i]+"""{const nbLabel=(text,p,y)=>{const sp=tag(text,'near'),[px,pz]=toW(p);sp.position.set(px,y,pz);sp.userData.fixed=true;scene.add(sp);labels.push(sp)};
  const cap=[];   // white roof edges
- const tower=(poly,h,sh,look,k,tint)=>{const pts=poly.map(toW),n=Math.max(1,Math.round(h/sh)),wl=new Walls(4),lmax=Math.max(...pts.map((p,i)=>{const q=pts[(i+1)%pts.length];return Math.hypot(q[0]-p[0],q[1]-p[1])}));wl.prism(pts,0,n,h/n,{type:(a,b,L,i)=>L<(look==='hdb'?4:lmax*.85)?[look==='hdb'?1:3,look==='hdb'?L/3.4:.5,.1]:[1,Math.max(1,Math.round(L/3.2)),(k+i)%COLS],colour:()=>tint,roof:[.86,.85,.82],row:k%ROWS});
-  const m=new THREE.Mesh(wl.geo(),look==='hdb'?[roofMat,hdbMat,hdbMat,hdbMat]:matSet(look));m.castShadow=m.receiveShadow=true;scene.add(m);
-  pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];if(Math.hypot(q[0]-p[0],q[1]-p[1])>.6)edgeBox(cap,p,q,h+.4,1,.3)})};
+ // walls follow the mapped outlines, so short returns between the wings stay plain and only the long faces carry windows
+ const W4={T:new Walls(4),H:new Walls(4),P:new Walls(4)},tower=(poly,h,sh,k,i,tint)=>{const pts=poly.map(toW),n=Math.max(1,Math.round(h/sh)),wide=k==='H'?3.3:k==='T'?3.2:3.6;
+  W4[k].prism(pts,0,n,h/n,{type:(a,b,L,j)=>L<(k==='H'?3.2:2.7)?[3,k==='T'?.5:L/60,k==='T'?.1:.02]:[k==='T'&&L>5&&Math.abs(Math.atan2(b[1]-a[1],b[0]-a[0])*2/Math.PI)%1>.2&&j%3===0?2:1,Math.max(1,Math.round(L/wide)),(i+j)%COLS],colour:()=>tint,roof:[.86,.85,.82],row:i%ROWS});
+  pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];if(Math.hypot(q[0]-p[0],q[1]-p[1])>.6)edgeBox(cap,p,q,h+.4,1,.3)});
+  // lift and tank rooms on the roof
+  const c=pts.reduce((a,p)=>[a[0]+p[0]/pts.length,a[1]+p[1]/pts.length],[0,0]),L=[0,0];pts.forEach((p,j)=>{const q=pts[(j+1)%pts.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>Math.hypot(...L)){L[0]=q[0]-p[0];L[1]=q[1]-p[1]}});
+  const inside=(x,z)=>{let o=false;for(let a=0,b=pts.length-1;a<pts.length;b=a++){const p=pts[a],q=pts[b];if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])o=!o}return o},l=Math.hypot(...L),u=[L[0]/l,L[1]/l],fits=(x,z)=>[[4,2.6],[4,-2.6],[-4,2.6],[-4,-2.6]].every(([f,g])=>inside(x+u[0]*f-u[1]*g,z+u[1]*f+u[0]*g));
+  let best=null;for(let dx=-40;dx<=40;dx+=2)for(let dz=-40;dz<=40;dz+=2)if(fits(c[0]+dx,c[1]+dz)){const d=dx*dx+dz*dz;if(!best||d<best[2])best=[c[0]+dx,c[1]+dz,d]}
+  if(best)edgeBox(cap,[best[0]-u[0]*3.6,best[1]-u[1]*3.6],[best[0]+u[0]*3.6,best[1]+u[1]*3.6],h+1.8,3.6,4.6)};
  const hdbMat=facadeSet('hdb','real',63);
 """+nb[j:]
 a=nb.index(" const tg=glassTex.clone()");b=nb.index(" const ctr=F.nb.tenet")
-nb=nb[:a]+" F.nb.tenet.forEach((t,i)=>tower(t.poly,TEN_H,3.15,'tenet',i,[1,1,1]));\n"+nb[b:]
+nb=nb[:a]+" F.nb.tenet.forEach((t,i)=>tower(t.poly,TEN_H,3.15,'T',i,[1,1,1]));\n"+nb[b:]
 nb=sub(nb,"color:0xb9b6ae","color:0x9b978c")
 nb=sub(nb,"[roofMat,sMat]","[roofPlain,sMat]")
 a=nb.index(" {const ht=canvasTex");b=nb.index("  const near=F.nb.hdb.filter")
-nb=nb[:a]+""" {F.nb.hdb.forEach((b,i)=>{if(b.L<9&&b.blk!=='10'){const m=new THREE.Mesh(extrude(shapeOf(b.poly),b.h),[roofPlain,sMat]);m.castShadow=m.receiveShadow=true;scene.add(m)}else tower(b.poly,b.h,2.8,'hdb',i,[1,1,1])});
+nb=nb[:a]+""" {F.nb.hdb.forEach((b,i)=>{if(b.k==='C'){const m=new THREE.Mesh(extrude(shapeOf(b.poly),b.h),[roofPlain,sMat]);m.castShadow=m.receiveShadow=true;scene.add(m)}else tower(b.poly,b.h,b.k==='P'?3.1:2.8,b.k,i,b.k==='P'?[.97,.95,.92]:[1,1,1])});
+  {const pm=facadeSet('condo','real',77);NIGHT[NIGHT.length-1][1]=0;for(const [k,m] of [['T',matSet('tenet')],['H',[roofMat,hdbMat,hdbMat,hdbMat]],['P',[roofMat,pm,pm,pm]]]){const q=new THREE.Mesh(W4[k].geo(),m);q.castShadow=q.receiveShadow=true;scene.add(q)}
+   const ps=F.nb.hdb.filter(b=>b.k==='P').flatMap(b=>b.poly);nbLabel('Parktown Residence (being built)',ps.reduce((a,b)=>[a[0]+b[0]/ps.length,a[1]+b[1]/ps.length],[0,0]),54)}
 """+nb[b:]
 nb=nb.rstrip();assert nb.endswith('}')
 nb=nb[:-1]+"\n const im=new THREE.InstancedMesh(unitBox,whiteMat,cap.length);cap.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;scene.add(im)}\n"
@@ -103,10 +117,11 @@ nb=nb[:-2]+'''
  {const [A,B,C,D]=F.nb.sub[0].poly.map(toW),pv=[],mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];for(let i=0;i<9;i++){const t=.12+i*.095,a=mx(A,B,t),b=mx(D,C,t);for(let k=0;k<4;k++)edgeBox(pv,mx(a,b,.06+k*.23),mx(a,b,.26+k*.23),12.25,.1,1.7)}
   const pm=new THREE.InstancedMesh(unitBox,new THREE.MeshStandardMaterial({color:0x1d3350,roughness:.2,metalness:.5}),pv.length);pv.forEach((m,i)=>pm.setMatrixAt(i,m));scene.add(pm)}}
 '''
+nb+=open('far.js').read()
 # --- noise (unchanged) + UI
-nz=seg(618,643);ui=open('ui.js').read().replace('/*WALK*/',open('walk.js').read())
+nz=re.sub(r'const NTAB=.*',lambda m:'const NTAB='+open('../ntab2.json').read()+';',seg(618,643));nz=sub(sub(nz,'poly:t.poly,h:TEN_H','poly:t.n,h:TEN_H'),"poly:b.poly,h:b.h,id:'hdb'","poly:b.n,h:b.h,id:'hdb'");ui=open('ui.js').read().replace('/*WALK*/',open('walk.js').read()).replace('/*HOME*/',open('indoor.js').read().replace('__HOMES__',open('../homes.json').read())).replace('/*STUDIO*/',open('studio.js').read())
 ui=sub(ui,'/*ZIPS*/',seg(658,658));ui=sub(ui,'/*COMPASS*/',seg(686,686))
-src='\n'.join([head,seg(148,262),'<script type="module">',"import * as THREE from 'three/webgpu';","import {Fn,uniform,texture,uv,vec2,vec3,vec4,float,mix,smoothstep,step as stepN,clamp,max,pow,dot,normalize,reflect,sin,oneMinus,time,positionLocal,positionWorld,cameraPosition,cameraViewMatrix,transformDirection,normalViewGeometry,normalView,vertexColor,materialColor,mx_noise_float,mx_fractal_noise_float,instancedBufferAttribute,pass,mrt,screenUV,saturation,builtinAOContext} from 'three/tsl';","import {ao} from 'three/addons/tsl/display/GTAONode.js';","import {bloom} from 'three/addons/tsl/display/BloomNode.js';","import {OrbitControls} from 'three/addons/controls/OrbitControls.js';","import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';",'{',m0,m1,fac,"await step('Opening the roads',.7);",rd,nb,nz,ui])
+src='\n'.join([head,seg(148,262),'<script type="module">',"import * as THREE from 'three/webgpu';","import {Fn,uniform,texture,uv,vec2,vec3,vec4,float,mix,smoothstep,step as stepN,clamp,max,pow,dot,normalize,reflect,sin,oneMinus,time,positionLocal,positionWorld,cameraPosition,cameraViewMatrix,transformDirection,normalViewGeometry,normalView,vertexColor,materialColor,mx_noise_float,mx_fractal_noise_float,instancedBufferAttribute,pass,mrt,screenUV,saturation,builtinAOContext} from 'three/tsl';","import * as T3 from 'three/tsl';","import {ao} from 'three/addons/tsl/display/GTAONode.js';","import {denoise} from 'three/addons/tsl/display/DenoiseNode.js';","import {bloom} from 'three/addons/tsl/display/BloomNode.js';","import {OrbitControls} from 'three/addons/controls/OrbitControls.js';","import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';",'{',m0,m1,fac,"await step('Opening the roads',.7);",rd,nb,nz,ui])
 open('../index.src.html','w').write(src)
 b=base64.b64encode(open('../ground2.webp','rb').read()).decode()
 open('../index.html','w').write(src.replace('__GROUND__','data:image/webp;base64,'+b))

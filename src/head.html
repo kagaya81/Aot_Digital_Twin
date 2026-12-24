@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aurelle of Tampines 3D (unofficial)</title>
-<meta name="claude:search" content="Unofficial interactive 3D model of Aurelle of Tampines, an executive condominium in Singapore. Look up any unit by floor and stack, stand on its balcony, follow the sun through the day and see an estimate of road traffic noise. Also shows the pools, facilities and neighbouring buildings. All figures are estimates.">
+<meta name="claude:search" content="Unofficial interactive 3D model of Aurelle of Tampines, an executive condominium in Singapore. Look up any unit by floor and stack, stand on its balcony, follow the sun through the day and see an estimate of road traffic noise. Homes on floors 2 to 14 can be entered, walked through and furnished, in all nine unit types. Also shows the pools, facilities and neighbours. All figures are estimates.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -80,6 +80,8 @@ details{margin-top:14px;border-top:1px solid var(--line)}summary{min-height:48px
 #hud svg{width:30px;height:30px;display:block}
 body.walking #panel,body.walking #home{display:none}
 #hud #walkBtn[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+body.on-balcony #walkBtn,body.on-balcony #wmap,body.on-balcony .ong,body:not(.on-balcony) .onb,body:not(.in-home) .inh,body.in-home .onb{display:none}
+body.on-balcony #wplace{white-space:nowrap;max-width:none}
 #walkGo{width:100%;margin-bottom:20px}
 #walkUi button,#walkHint,#wplace{background:var(--panel);box-shadow:0 1px 2px #0c1f1a26,0 6px 18px #0c1f1a2e}
 #walkExit{position:fixed;left:16px;top:16px;z-index:3;min-height:48px;padding:0 18px;border-radius:24px;font-weight:600}
@@ -90,6 +92,20 @@ body.walking #panel,body.walking #home{display:none}
 #knob{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0005;pointer-events:none}
 @media(pointer:coarse),(max-width:760px){#stick{display:grid}.kb{display:none}#walkHint{bottom:calc(172px + var(--safe))}#wmap{width:150px;bottom:calc(20px + var(--safe));right:12px}#walkExit{left:12px;top:12px}#wplace{top:70px;max-width:60vw}}
 @media(pointer:fine) and (min-width:761px){.tch{display:none}}
+#homeFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:4;opacity:0;pointer-events:none;transition:opacity .85s ease}#homeFrame.on{opacity:1;pointer-events:auto}
+#door{position:fixed;left:50%;bottom:calc(28px + var(--safe));transform:translateX(-50%);z-index:3;display:grid;gap:9px;min-width:220px;max-width:calc(100vw - 32px);padding:13px 18px 14px;border-radius:14px;background:var(--panel);box-shadow:0 6px 18px #0c1f1a2e;font-weight:600;text-align:center}#door[hidden]{display:none}#door i{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}#door b{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+body:has(#door:not([hidden])) #walkHint{bottom:calc(112px + var(--safe))}body.entering #hud{opacity:0;pointer-events:none}
+#walkUi #goIn{position:fixed;left:50%;bottom:calc(28px + var(--safe));transform:translateX(-50%);z-index:3;min-height:50px;padding:0 24px;border-radius:25px;font-size:16px;background:var(--acc);color:var(--accink)}#goIn[hidden]{display:none}body:has(#goIn:not([hidden])) #walkHint{bottom:calc(96px + var(--safe))}
+@media(pointer:coarse),(max-width:760px){#walkUi #goIn,#door{bottom:calc(172px + var(--safe))}body:has(#door:not([hidden])) #walkHint,body:has(#goIn:not([hidden])) #walkHint{bottom:calc(248px + var(--safe))}}
+#walkUi #furnish{position:fixed;left:16px;top:74px;z-index:3;min-height:44px;padding:0 18px;border-radius:22px}#walkUi #furnish[hidden]{display:none}
+#walkUi #sunBtn{position:fixed;left:16px;top:74px;z-index:3;min-height:44px;padding:0 16px 0 12px;border-radius:22px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}#walkUi #sunBtn[hidden],#sunBox[hidden]{display:none}
+#sunBox{position:fixed;left:16px;top:74px;z-index:3;width:min(330px,calc(100vw - 24px));padding:8px 12px 12px;border-radius:16px;background:var(--panel);box-shadow:0 1px 2px #0c1f1a26,0 6px 18px #0c1f1a2e;display:grid;gap:4px}
+#sunBox .sr{display:flex;align-items:center;gap:10px}#sunBox b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}#sunWhere{flex:1;font-size:13px;color:var(--mute);line-height:1.3}#walkUi #sunBox button{flex:none;width:44px;height:44px;border-radius:50%;box-shadow:none;display:grid;place-items:center}#walkUi #sunBox #sunPlay{background:var(--acc);color:var(--accink)}#sunPlay .pa,#sunPlay.on .pl{display:none}#sunPlay.on .pa{display:block}
+body.in-home #walkUi #sunBtn,body.in-home #sunBox{top:126px}
+#rooms{position:fixed;left:16px;bottom:16px;z-index:3;display:flex;max-width:calc(100vw - 272px);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--panel) 96%,transparent);border-radius:14px;padding:4px;box-shadow:0 6px 18px #0c1f1a2e}#rooms[hidden]{display:none}#rooms button{flex:none;min-height:44px;padding:0 13px;border-radius:10px;background:none;box-shadow:none;font-weight:600;font-size:14px;white-space:nowrap}#rooms button:hover{background:var(--soft)}#rooms button[aria-current=true]{background:var(--acc);color:var(--accink)}
+body.in-home #wmap{display:block!important}body.in-home #tags{display:none}body.in-home #walkHint{bottom:92px}
+@media(pointer:coarse),(max-width:760px){#rooms{left:12px;right:12px;bottom:calc(12px + var(--safe));max-width:none}body.in-home #stick,body.in-home #wmap{bottom:calc(76px + var(--safe))}body.in-home #walkHint{bottom:calc(216px + var(--safe))}#walkUi #furnish{left:12px;top:68px}#walkUi #sunBtn,#sunBox{left:12px;top:68px}body:not(.on-balcony) #sunBox{width:min(330px,calc(100vw - 84px))}body:not(.on-balcony):has(#sunBox:not([hidden])) #wplace{top:240px}body.in-home #walkUi #sunBtn,body.in-home #sunBox{top:120px}body.in-home #wplace{top:72px;left:auto;right:12px;transform:none}}
+.acts{flex-wrap:wrap}.acts .wide{flex:1 0 100%}
 #tags{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;line-height:24px;padding:0 9px;border-radius:7px;margin-top:-5px;will-change:transform}
 .tag::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--tb)}
@@ -122,10 +138,20 @@ body.walking #panel,body.walking #home{display:none}
  <button id="home" aria-label="Back to the opening view" title="Opening view"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 15l9-8 9 8M9 13v10h12V13"/></svg></button>
  <button id="walkBtn" aria-pressed="false" aria-label="Walk through the estate" title="Walk through the estate"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="16.5" cy="6" r="2.3" fill="currentColor" stroke="none"/><path d="M15.5 11l-1 7 4 3 1 5M14.5 18l-2 4-3 4M15.5 11l-4 2-1 4M15.5 11l3 3.5 3.5 1"/></svg></button>
 </div>
+<div id="door" role="status" hidden><span id="doorTxt"></span><i><b id="doorBar"></b></i></div>
 <div id="walkUi" hidden>
  <button id="walkExit">Stop walking</button>
+ <button id="goIn" class="btn main" hidden>Go inside</button>
+ <button id="furnish" class="btn" hidden>Furnish it</button>
+ <button id="sunBtn" aria-label="Sun and shadows, change the time of day"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><span id="sunBtnT"></span></button>
+ <div id="sunBox" role="group" aria-label="Sun and shadows" hidden>
+  <div class="sr"><b id="hourOut2"></b><span id="sunWhere"></span><button id="sunClose" aria-label="Close sun controls"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sr"><button id="sunPlay" aria-label="Play the day"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path class="pl" d="M8 5.5v13l10.5-6.5z"/><path class="pa" d="M7 5.5h3.6v13H7zM13.4 5.5H17v13h-3.6z"/></svg></button><input type="range" id="hour2" min="7" max="21" step="0.05" aria-label="Time of day"></div>
+  <select id="season2" aria-label="Date"></select>
+ </div>
+ <div id="rooms" role="group" aria-label="Rooms" hidden></div>
  <div id="wplace" aria-live="polite" hidden></div>
- <div id="walkHint"><span class="kb">Walk with W A S D or the arrow keys, and hold Shift to go faster. Drag to look around, or click the ground to walk there.</span><span class="tch">Use the stick to walk and drag anywhere else to look around. Tap the map to jump.</span></div>
+ <div id="walkHint"><span class="inh"><span class="kb">Drag to look around. Click the floor or a room to go there, or use W A S D.</span><span class="tch">Drag to look around. Tap the floor or a room to go there, or use the stick.</span></span><span class="onb"><span class="kb">Drag to look around, up and down. W A S D moves you within the balcony.</span><span class="tch">Drag to look around, up and down. The stick moves you within the balcony.</span></span><span class="ong"><span class="kb">Walk with W A S D or the arrow keys, and hold Shift to go faster. Drag to look around, or click the ground to walk there.</span><span class="tch">Use the stick to walk and drag anywhere else to look around. Tap the map to jump.</span></span></div>
  <canvas id="wmap" width="440" height="411" aria-label="Map of the estate. Click to jump to a place."></canvas>
  <div id="stick" aria-hidden="true"><div id="knob"></div></div>
 </div>
@@ -180,7 +206,7 @@ body.walking #panel,body.walking #home{display:none}
    <h2>Sun and time of day</h2>
    <div class="seg" id="times" role="group" aria-label="Time of day"><button data-t="8">Morning</button><button data-t="13">Midday</button><button data-t="18.25">Golden</button><button data-t="20">Night</button></div>
    <label class="lab" for="hour" style="margin-top:14px"><span>Time</span><span id="hourOut">4:30 pm</span></label>
-   <input type="range" id="hour" min="7" max="21" step="0.25" value="16.5">
+   <input type="range" id="hour" min="7" max="21" step="0.05" value="16.5">
    <label class="lab" for="season" style="margin:4px 0 8px"><span>Date</span></label>
    <select id="season"><option value="-20.7">Late November</option><option value="-23.44">21 December</option><option value="0">March or September</option><option value="23.44">21 June</option></select>
    <h2>Cut the model</h2>

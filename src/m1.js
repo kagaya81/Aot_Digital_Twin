@@ -39,6 +39,12 @@ const inPoly=(p,a)=>{let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++)if((a
 
 // ---- geometry traced from the site plan ----
 /*F*/
+// pools retraced from the plan with its printed numbers taken out
+F.pools=__POOLS__;
+// every stack redrawn from its real floor plan (type and mirroring from the developer's chart), at true size, fitted to the coloured outlines on the site plan
+F.stacks=__STACKS__;
+F.far=__FAR__;
+const IN_BLOCK=(()=>{const L=Object.values(F.stacks).map(s=>{const c=s.poly.reduce((a,p)=>[a[0]+p[0]/s.poly.length,a[1]+p[1]/s.poly.length],[0,0]);return s.poly.map(p=>{const l=Math.hypot(p[0]-c[0],p[1]-c[1]),k=1+4/l;return[c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k]})});return(x,y)=>L.some(p=>inPoly([x,y],p))})();
 // planted beds on the plan that are not under a tree crown [x, y, radius] in plan pixels
 const SHRUBS=__SHRUBS__;
 
@@ -84,14 +90,17 @@ const stoneTex=canvasTex(g=>{const r=rnd(16);for(let j=0;j<4;j++)for(let i=0;i<2
  for(let i=0;i<26000;i++){g.fillStyle=r()<.5?'#00000016':'#ffffff1c';g.fillRect(r()*512,r()*512,1+r()*2,1+r()*2)}g.fillStyle='#7d7d7d';for(let j=0;j<4;j++){g.fillRect(0,j*128,512,3);for(let i=0;i<2;i++)g.fillRect((i*256+(j%2)*128)%512,j*128,3,128)}},512,512,false);
 const macro=p=>mx_noise_float(vec3(p.mul(.045),1.3)).mul(.10).add(mx_noise_float(vec3(p.mul(.31),7.1)).mul(.07)).add(1);
 const groundMat=()=>{const m=new THREE.MeshStandardNodeMaterial({roughness:1,transparent:true,depthWrite:false,envMapIntensity:.9});return m};
-const plane=new THREE.Mesh(new THREE.PlaneGeometry(W*S,H*S),groundMat());
+// the ground has real openings where the pools are, so water lies below the paving
+const poolHoles=()=>F.pools.map(p=>new THREE.Path(p.o.map(q=>{const [x,z]=toW(q);return new THREE.Vector2(x,-z)})));
+const planGeo=(()=>{const w=W*S/2,h=H*S/2,s=new THREE.Shape([[-w,-h],[w,-h],[w,h],[-w,h]].map(a=>new THREE.Vector2(...a)));s.holes=poolHoles();const g=new THREE.ShapeGeometry(s),p=g.attributes.position,t=g.attributes.uv;for(let i=0;i<p.count;i++)t.setXY(i,(p.getX(i)+w)/(2*w),(p.getY(i)+h)/(2*h));return g})();
+const plane=new THREE.Mesh(planGeo,groundMat());
 const planTex=await new Promise((ok,no)=>new THREE.TextureLoader().load(GROUND,ok,undefined,no));
 planTex.colorSpace=THREE.SRGBColorSpace;planTex.anisotropy=renderer.getMaxAnisotropy();
 {const src=texture(planTex,uv()),p=positionWorld.xz,g=smoothstep(.012,.075,src.g.sub(max(src.r,src.b))).toVar();
  const blades=texture(bladeTex,p.mul(.62)).r.mul(.62).add(texture(bladeTex,p.mul(.17)).r.mul(.62)),stone=texture(stoneTex,p.mul(.42)).r.mul(1.22),dry=mix(src.rgb,vec3(.36,.35,.32),smoothstep(.02,.12,src.b.sub(src.r))),tint=mix(dry,src.rgb.mul(vec3(.66,.72,.5)),g.mul(oneMinus(smoothstep(.02,.12,src.b.sub(src.r)))));
  plane.material.colorNode=vec4(tint.mul(mix(stone,blades.mul(1.08),g)).mul(macro(p)),src.a);plane.material.roughnessNode=mix(float(.72),float(1),g)}
 plane.rotation.x=-Math.PI/2;plane.receiveShadow=true;plane.renderOrder=-2;scene.add(plane);
-const lawn=new THREE.Mesh(new THREE.CircleGeometry(1600,72),new THREE.MeshStandardNodeMaterial({roughness:1,envMapIntensity:.9}));
+const lawn=new THREE.Mesh((()=>{const s=new THREE.Shape(Array.from({length:72},(_,i)=>new THREE.Vector2(Math.cos(i/72*6.28319)*1600,Math.sin(i/72*6.28319)*1600)));s.holes=poolHoles();return new THREE.ShapeGeometry(s)})(),new THREE.MeshStandardNodeMaterial({roughness:1,envMapIntensity:.9}));
 {const p=positionWorld.xz;lawn.material.colorNode=vec4(vec3(.125,.185,.06).mul(texture(bladeTex,p.mul(.62)).r.mul(.55).add(texture(bladeTex,p.mul(.13)).r.mul(.75))).mul(macro(p)).mul(mx_noise_float(vec3(p.mul(.012),4)).mul(.22).add(1)),1)}
 lawn.rotation.x=-Math.PI/2;lawn.position.y=-.1;lawn.receiveShadow=true;scene.add(lawn);
 await step('Drawing the facades',.3);
@@ -122,6 +131,9 @@ function facadeSet(kind,look,seed){const L=LOOK[look],r=rnd(seed),cv=(w,h)=>{con
    for(let h=0;h<2;h++){const x=X+h*50+5,lt=h&&r()<.4?lights():lit,cur=r()<L.cp?pick(L.curt):null;a.fillStyle=L.frame;a.fillRect(x,Y+9,40,80);
     for(let i=0;i<2;i++){pane(x+1.5+i*19,Y+10.5,17.6,52,lt,cur);pane(x+1.5+i*19,Y+65,17.6,22.5,lt,cur)}}
    a.fillStyle='#0006';a.fillRect(X,Y,100,6);a.fillStyle='#0002';a.fillRect(X,Y+6,100,8)}
+  else if(kind==='bay'){a.fillStyle=L.span;a.fillRect(X,Y,100,100);const cur=r()<L.cp?pick(L.curt):null;a.fillStyle=L.frame;a.fillRect(X+3.6,Y+10,92.8,81);
+   for(let i=0;i<3;i++){const x=X+4.8+i*30.6,c2=cur&&(i!==1||r()<.6)?cur:null;pane(x,Y+11.5,28.8,50,lit,c2);pane(x,Y+63.5,28.8,26,lit,c2)}
+   a.fillStyle='#0007';a.fillRect(X,Y,100,8);a.fillStyle='#0003';a.fillRect(X,Y+8,100,9)}
   else if(kind==='door'){a.fillStyle=L.frame;a.fillRect(X,Y,100,100);const cur=r()<L.cp?pick(L.curt):null,h=r()<.5;
    for(let i=0;i<4;i++)pane(X+1.4+i*24.8,Y+12,22.6,81,lit,cur&&(h||i===0||i===3)?cur:null);
    a.fillStyle='#8b8883';a.fillRect(X,Y,100,14);a.fillRect(X,Y,9,100);a.fillRect(X+91,Y,9,100);a.fillRect(X,Y+95,100,5);const g=a.createLinearGradient(0,Y+10,0,Y+48);g.addColorStop(0,'#000a');g.addColorStop(1,'#0000');a.fillStyle=g;a.fillRect(X,Y+10,100,38)}
@@ -133,6 +145,9 @@ function facadeSet(kind,look,seed){const L=LOOK[look],r=rnd(seed),cv=(w,h)=>{con
   else if(kind==='core'){a.fillStyle='#efefec';a.fillRect(X,Y,100,100);a.fillStyle='#0000001c';a.fillRect(X,Y+98.6,100,1);
    a.fillStyle='#d9d8d4';a.fillRect(X+16,Y+18,68,46);a.fillStyle='#23272b';a.fillRect(X+22,Y+22,62,42);a.fillStyle='#3a4046';a.fillRect(X+22,Y+48,62,16);
    rough(X+22,Y+22,62,42,.6,.1);if(r()<.6){e.fillStyle='#8a6a44';e.fillRect(X+24,Y+24,58,8)}}
+  else if(kind==='condo'){a.fillStyle='#efece4';a.fillRect(X,Y,100,100);a.fillStyle='#0000001a';a.fillRect(X,Y+97,100,3);const cur=r()<.35?pick(['#cfc9bd','#ddd8cd','#b9b3a7']):null;
+   if(c%3===0){a.fillStyle='#2b3035';a.fillRect(X+8,Y+10,84,86);for(let i=0;i<3;i++)pane(X+11+i*26.4,Y+14,24.8,56,lit,cur&&i!==1?cur:null);a.fillStyle='#8fa3a8';a.fillRect(X+6,Y+62,88,30);rough(X+6,Y+62,88,30,.2,.3);a.fillStyle='#e6e3da';a.fillRect(X+4,Y+92,92,8);a.fillStyle='#4a5054';a.fillRect(X+6,Y+60,88,2)}
+   else{a.fillStyle='#3a4046';a.fillRect(X+15,Y+22,70,56);for(let i=0;i<3;i++)pane(X+17+i*22.4,Y+24,21,52,lit,cur);a.fillStyle='#dad6cb';a.fillRect(X+11,Y+79,78,4)}}
   else if(kind==='hdb'){a.fillStyle='#eeebe3';a.fillRect(X,Y,100,100);a.fillStyle='#cfcabf';a.fillRect(X,Y+90,100,10);a.fillStyle='#0002';a.fillRect(X,Y+88,100,2);
    for(const x of[8,56]){a.fillStyle='#5b646a';a.fillRect(X+x,Y+24,36,42);const l=r()<.5?lights():null;for(let i=0;i<3;i++)pane(X+x+1+i*11.7,Y+25,10.6,40,l,r()<.3?'#d5d0c6':null)}}
   a.restore()}
@@ -144,12 +159,12 @@ function facadeSet(kind,look,seed){const L=LOOK[look],r=rnd(seed),cv=(w,h)=>{con
 class Walls{constructor(n){this.p=[];this.n=[];this.t=[];this.c=[];this.ix=Array.from({length:n},()=>[])}
  vert(x,y,z,nx,ny,nz,u,v,c,k){this.p.push(x,y,z);this.n.push(nx,ny,nz);this.t.push(u,v);this.c.push(c[0]*k,c[1]*k,c[2]*k)}
  // pts: world [x,z] outline; storeys: how many; colour(f): rgb for a storey; type(a,b,L): material group, bays, first column
- prism(pts,y0,storeys,sh,{type,colour=()=>[1,1,1],roof=[1,1,1],top=0,row=0,shade=.62,skip=0}){
+ prism(pts,y0,storeys,sh,{type,colour=()=>[1,1,1],roof=[1,1,1],top=0,row=0,shade=.62,skip=0,gap=-1}){
   let A=0;pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];A+=a[0]*b[1]-b[0]*a[1]});const s=Math.sign(A);
   pts.forEach((a,i)=>{let b=pts[(i+1)%pts.length];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.05)return;
    const nx=(b[1]-a[1])/L*s,nz=-(b[0]-a[0])/L*s;let l=a,r=b;if((b[0]-a[0])*nz-(b[1]-a[1])*nx<0){l=b;r=a}
    const [g,bays,c0]=type(a,b,L,i),u0=c0/COLS,u1=(c0+bays)/COLS;
-   for(let f=skip;f<storeys;f++){const last=f===storeys-1,ya=y0+f*sh,yb=ya+sh+(last?top:0),c=colour(f+1),k=this.p.length/3,sA=f?1:shade,sB=1,va=(f+row)/ROWS,vb=va+(yb-ya)/sh/ROWS;
+   for(let f=skip;f<storeys;f++){if(f===gap)continue;const last=f===storeys-1,ya=y0+f*sh,yb=ya+sh+(last?top:0),c=colour(f+1),k=this.p.length/3,sA=f?1:shade,sB=1,va=(f+row)/ROWS,vb=va+(yb-ya)/sh/ROWS;
     this.vert(l[0],ya,l[1],nx,0,nz,u0,va,c,sA);this.vert(r[0],ya,r[1],nx,0,nz,u1,va,c,sA);this.vert(r[0],yb,r[1],nx,0,nz,u1,vb,c,sB);this.vert(l[0],yb,l[1],nx,0,nz,u0,vb,c,sB);
     this.ix[g].push(k,k+1,k+2,k,k+2,k+3)}});
   const v2=pts.map(p=>new THREE.Vector2(p[0],p[1])),tri=THREE.ShapeUtils.triangulateShape(v2,[]),k=this.p.length/3,yt=y0+storeys*sh+top;
@@ -160,12 +175,12 @@ class Walls{constructor(n){this.p=[];this.n=[];this.t=[];this.c=[];this.ix=Array
 const lin=hex=>{const c=new THREE.Color(hex);return[c.r,c.g,c.b]};
 const roofTex=canvasTex(g=>{const r=rnd(9);g.fillStyle='#c9c6be';g.fillRect(0,0,256,256);for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=r()<.5?'#00000008':'#ffffff10';g.fillRect(i*64,j*64,64,64)}
  g.fillStyle='#00000018';for(let i=0;i<4;i++){g.fillRect(i*64,0,1.5,256);g.fillRect(0,i*64,256,1.5)}for(let i=0;i<5000;i++){g.fillStyle=r()<.5?'#0000000d':'#ffffff14';g.fillRect(r()*256,r()*256,2,2)}},256,256);
-const TYPEINFO={D3F:'D3F, 4-bedroom flexi, 111 sqm (1,195 sqft) with an 11 sqm balcony'};
+const TYPEINFO=Object.fromEntries([['C1','3-bedroom',78,840,5],['C2P','3-bedroom premium',81,872,5],['C3S','3-bedroom with study',86,926,6],['C4S','3-bedroom with study',88,947,6],['D1','4-bedroom',95,1023,6],['D2F','4-bedroom flexi',112,1206,11],['D3F','4-bedroom flexi',111,1195,11],['D4P','4-bedroom premium',112,1206,11],['E1','5-bedroom',126,1356,11]].map(([t,n,m,f,b])=>[t,`${t}, ${n}, ${m} sqm (${f.toLocaleString('en')} sqft) with ${b===11?'an':'a'} ${b} sqm balcony`]));
 const roofMat=new THREE.MeshStandardMaterial({map:roofTex,roughness:.95,vertexColors:true});
 const roofPlain=new THREE.MeshStandardMaterial({color:0xbdbab2,roughness:.95});
 const whiteMat=weather(new THREE.MeshStandardMaterial({color:0xefeeea,roughness:.72}));
-const bladeMat=new THREE.MeshStandardMaterial({color:0x595b5e,roughness:.55,metalness:.15}),ledgeMat=new THREE.MeshStandardMaterial({color:0x8d8c89,roughness:.7});
-const bronzeMat=new THREE.MeshStandardMaterial({color:0x5e3a2a,roughness:.5,metalness:.2}),paleMat=new THREE.MeshStandardMaterial({color:0xd5d7d6,roughness:.7});
+const bladeMat=new THREE.MeshStandardMaterial({color:0x51555d,roughness:.5,metalness:.2}),ledgeMat=new THREE.MeshStandardMaterial({color:0x8d8983,roughness:.7});
+const bronzeMat=new THREE.MeshStandardMaterial({color:0x5f3f35,roughness:.6,metalness:.1}),paleMat=new THREE.MeshStandardMaterial({color:0xd5d7d6,roughness:.7});
 const drumMat=new THREE.MeshStandardMaterial({color:0x66676a,roughness:.65}),voidMat=new THREE.MeshStandardMaterial({color:0x1c1f22,roughness:.8});
 const slatMat=new THREE.MeshStandardMaterial({color:0xa5793f,roughness:.5,metalness:.25}),timberMat=new THREE.MeshStandardMaterial({color:0x6b4732,roughness:.7});
 const louvreTex=canvasTex(g=>{g.fillStyle='#4e5155';g.fillRect(0,0,512,64);for(let i=0;i<64;i++){g.fillStyle='#34373b';g.fillRect(i*8,0,3,64);g.fillStyle='#64686c';g.fillRect(i*8+3,0,1.4,64)}},512,64);
@@ -176,7 +191,7 @@ const railMat=new THREE.MeshStandardMaterial({color:0x3f4549,roughness:.35,metal
 const balcGlass=new THREE.MeshStandardMaterial({color:0x3d4d52,roughness:.04,metalness:.5,transparent:true,opacity:.62,depthWrite:false});
 const lampMat=new THREE.MeshStandardMaterial({color:0xfff2dc,emissive:0xffc98a,emissiveIntensity:0});NIGHT.push([lampMat,6]);
 const SETS={};
-const matSet=(look)=>SETS[look]||(SETS[look]=[roofMat,facadeSet('win',look,7),facadeSet('door',look,21),facadeSet('wall',look,33)]);
+const matSet=(look)=>SETS[look]||(SETS[look]=[roofMat,facadeSet(look==='tenet'?'win':'bay',look,7),facadeSet('door',look,21),facadeSet('wall',look,33)]);
 const coreMat=facadeSet('core','real',5);
 
 // ---- pools: rippling water with a pale tiled floor and white coping ----
@@ -188,7 +203,7 @@ function rippleMaps(){const n=PHONE?128:256,r=rnd(17),wv=Array.from({length:16},
  const mk=(d,s)=>{const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;if(s)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
  return[mk(nd,false),mk(cd,true)]}
 const [ripN,ripC]=rippleMaps();ripN.repeat.set(1/11,1/11);ripC.repeat.set(1/5,1/5);
-const WY=.04,wp=positionWorld.xz,wT=time.mul(uWind);
+const WY=-.13,wp=positionWorld.xz,wT=time.mul(uWind);
 const wn=(()=>{const a=texture(ripN,wp.mul(.085).add(vec2(wT.mul(.011),wT.mul(.007)))).xy,b=texture(ripN,wp.mul(.23).sub(vec2(wT.mul(.013),wT.mul(-.017)))).xy;return a.add(b.mul(.7)).sub(.85).mul(2)})();
 const poolTile=canvasTex(g=>{const r=rnd(19);for(let j=0;j<32;j++)for(let i=0;i<32;i++){const v=r();g.fillStyle=`rgb(${60+v*50|0},${150+v*48|0},${158+v*46|0})`;g.fillRect(i*16,j*16,16,16)}g.strokeStyle='#d8efee70';g.lineWidth=1.2;for(let i=0;i<=32;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16,512);g.moveTo(0,i*16);g.lineTo(512,i*16);g.stroke()}},512,512);
 function waterMaterial(mirror){const m=new THREE.MeshStandardNodeMaterial({roughness:mirror?1:.06,metalness:0,envMapIntensity:1}),wave=wn.mul(.16);
@@ -208,9 +223,15 @@ function drawMirror(hide){renderer.getDrawingBufferSize(mirSize).multiplyScalar(
  mirCam.coordinateSystem=camera.coordinateSystem;mirCam._reversedDepth=camera.reversedDepth;mirCam.near=camera.near;mirCam.far=camera.far;mirCam.fov=camera.fov;mirCam.aspect=camera.aspect;
  mirCam.matrixWorld.copy(flipW).multiply(camera.matrixWorld).multiply(flipL);mirCam.matrixWorldInverse.copy(mirCam.matrixWorld).invert();mirCam.matrix.copy(mirCam.matrixWorld);mirCam.projectionMatrix.copy(camera.projectionMatrix);mirCam.projectionMatrix.elements[9]*=-1;mirCam.projectionMatrixInverse.copy(mirCam.projectionMatrix).invert();
  const was=[...waters,...hide].filter(o=>o.visible);for(const o of was)o.visible=false;dome.position.setFromMatrixPosition(mirCam.matrixWorld);const rt=renderer.getRenderTarget();renderer.setRenderTarget(mirRT);renderer.render(scene,mirCam);renderer.setRenderTarget(rt);for(const o of was)o.visible=true;dome.position.copy(camera.position)}
-const waters=[];const setWater=on=>{const m=on&&waterMirror||waterPlain;for(const w of waters)if(w.material[0]!==m)w.material=[m,copingMat]};
+const waters=[];const setWater=on=>{const m=on&&waterMirror||waterPlain;for(const w of waters)if(w.material!==m)w.material=m};
 const copingMat=new THREE.MeshStandardMaterial({color:0xefece4,roughness:.7});
-for(const p of F.pools){const m=new THREE.Mesh(extrude(shapeOf(p.o,p.h),WY,0),[waterPlain,copingMat]);m.receiveShadow=true;scene.add(m);waters.push(m)}
+for(const p of F.pools){const g=new THREE.ShapeGeometry(shapeOf(p.o));g.rotateX(-Math.PI/2);g.translate(0,WY,0);const m=new THREE.Mesh(g,waterPlain);m.receiveShadow=true;scene.add(m);waters.push(m)}
+// stone edge: a 30 cm border from just above the paving down to the water; pale for the swimming pools, darker for the garden water
+{const top=.015,hh=top-WY,cy=(top+WY)/2,E=[],J=[],M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),pale=new THREE.Color(0xc9c5bb),dark=new THREE.Color(0x7b7873);
+ for(const p of F.pools){const w=p.o.map(toW),A=Math.abs(w.reduce((s,a,i)=>{const b=w[(i+1)%w.length];return s+a[0]*b[1]-b[0]*a[1]},0))/2,c=A>350?pale:dark;
+  w.forEach((a,i)=>{const b=w[(i+1)%w.length],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.01)return;Q.setFromAxisAngle(Y,-Math.atan2(dz,dx));E.push([M.compose(new THREE.Vector3((a[0]+b[0])/2,cy,(a[1]+b[1])/2),Q,new THREE.Vector3(L,hh,.3)).clone(),c]);J.push([M.compose(new THREE.Vector3(a[0],cy,a[1]),Q,new THREE.Vector3(.15,hh,.15)).clone(),c])})}
+ const mat=weather(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}));
+ for(const [L,g] of [[E,new THREE.BoxGeometry(1,1,1)],[J,new THREE.CylinderGeometry(1,1,1,14)]]){const im=new THREE.InstancedMesh(g,mat,L.length);L.forEach(([m,c],i)=>{im.setMatrixAt(i,m);im.setColorAt(i,c)});im.receiveShadow=true;scene.add(im)}}
 await step('Planting the gardens',.5);
 
 // ---- trees, palms and shrubs ----
@@ -252,16 +273,18 @@ const LOBES=[[[.05,.42,0,.46],[.5,.02,.14,.42],[-.38,.1,.4,.44],[-.1,-.02,-.52,.
  const clear=(x,y,k=1)=>court.some(c=>Math.hypot(x-c[0],y-c[1])<c[2]*k);
  const poolPts=F.pools.flatMap(p=>p.o);
  const list=[[],[]],palms=[];
- F.trees.forEach(([x,y,rp])=>{if(court.some(c=>Math.hypot(x-c[0],y-c[1])<c[2]))return;const [wx,wz]=toW([x,y]),R=Math.max(1.2,rp*S*1.05),near=poolPts.some(p=>Math.hypot(p[0]-x,p[1]-y)<rp+13);
+ F.trees.forEach(([x,y,rp])=>{if(court.some(c=>Math.hypot(x-c[0],y-c[1])<c[2])||IN_BLOCK(x,y))return;const [wx,wz]=toW([x,y]),R=Math.max(1.2,rp*S*1.05),near=poolPts.some(p=>Math.hypot(p[0]-x,p[1]-y)<rp+13);
   if(near&&r()<.34)palms.push([wx,wz,5.5+r()*3.5]);else list[r()<.6?0:1].push([wx,wz,R*1.12,1.5+R*.75+r()*1.1])});
  // greenery beyond the estate (decorative): scattered clear of roads, buildings and the strip between the estate and the TPE
- {const keep=[...F.nb.tenet.map(t=>t.poly),...F.nb.hdb.map(t=>t.poly),...F.nb.sub.map(t=>t.poly),F.nb.subSite],rd=[];
+ {const pxOf=p=>p.map(([x,z])=>[(x+W*S/2)/S,(z+H*S/2)/S]);const keep=[...F.far.b.map(t=>pxOf(t[2])),...F.far.h.map(([x,z,w,d])=>{const q=Math.max(w,d)/2;return pxOf([[x-q,z-q],[x+q,z-q],[x+q,z+q],[x-q,z+q]])}),...F.far.p.map(pxOf),...F.far.d.map(pxOf),...F.nb.tenet.map(t=>t.poly),...F.nb.hdb.map(t=>t.poly),...F.nb.sub.map(t=>t.poly),F.nb.subSite],rd=[];for(const [k,p] of F.far.r)for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let s=0;s<L;s+=5)rd.push([a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L,k==='r'?7:11])}
   for(const q of F.nb.roads)for(let i=1;i<q.pts.length;i++){const a=toW(q.pts[i-1]),b=toW(q.pts[i]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(Math.hypot(...a)>2500&&Math.hypot(...b)>2500&&L<2000)continue;for(let s=0;s<L;s+=5){const x=a[0]+(b[0]-a[0])*s/L,z=a[1]+(b[1]-a[1])*s/L;if(Math.hypot(x,z)<850)rd.push([x,z,q.kind==='st62'?8:21])}}
   const want=PHONE?380:1100;let n=0;for(let k=0;k<9000&&n<want;k++){const a=r()*6.283,D=150+Math.sqrt(r())*560,cx=Math.cos(a)*D,cz=Math.sin(a)*D,m=4+Math.floor(r()*12);
    for(let j=0;j<m;j++){const x=cx+(r()+r()-1)*30,z=cz+(r()+r()-1)*30,px=[(x+W*S/2)/S,(z+H*S/2)/S];
     if(px[0]>-40&&px[0]<1900&&px[1]>-250&&px[1]<1330&&!(px[0]<60&&px[1]>440))continue;
     if(keep.some(q=>{const c=q.reduce((s,p)=>[s[0]+p[0]/q.length,s[1]+p[1]/q.length],[0,0]);return inPoly(px,q.map(p=>[c[0]+(p[0]-c[0])*1.25,c[1]+(p[1]-c[1])*1.25]))}))continue;
-    if(rd.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]))continue;const R=2.6+r()*2.8;list[r()<.7?0:1].push([x,z,R,1.6+R*.7+r()]);n++}}}
+    if(rd.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]))continue;const R=2.6+r()*2.8;list[r()<.7?0:1].push([x,z,R,1.6+R*.7+r()]);n++}}
+  // trees in the grounds of the Pasir Ris condos
+  const grow=q=>{const c=q.reduce((s,p)=>[s[0]+p[0]/q.length,s[1]+p[1]/q.length],[0,0]);return q.map(p=>[c[0]+(p[0]-c[0])*1.12,c[1]+(p[1]-c[1])*1.12])},K=keep.map(grow);for(const [k,,p] of [...F.far.b,...[...F.nb.hdb,...F.nb.tenet].map(b=>[0,0,b.n.map(toW)])]){if(k==='h')continue;for(let j=0;j<(PHONE?3:9);j++){const q=p[Math.floor(r()*p.length)],a=r()*6.283,d=7+r()*13,x=q[0]+Math.cos(a)*d,z=q[1]+Math.sin(a)*d,px=[(x+W*S/2)/S,(z+H*S/2)/S];if(K.some(o=>inPoly(px,o))||rd.some(o=>Math.hypot(o[0]-x,o[1]-z)<o[2]-2))continue;const R=2+r()*2.2;list[r()<.6?0:1].push([x,z,R,1.5+R*.7+r()])}}}
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),col=new THREE.Color(),V=new THREE.Vector3(),SC=new THREE.Vector3();
  const all=list[0].length+list[1].length,trunks=new THREE.InstancedMesh(trunkG,barkMat,all+palms.length);let ti=0;
  list.forEach((L,k)=>{const lv=new THREE.InstancedMesh(cards(LOBES[k],per,51+k),leafMat,L.length),co=new THREE.InstancedMesh(coreG[k],inner,L.length);
@@ -287,7 +310,7 @@ const LOBES=[[[.05,.42,0,.46],[.5,.02,.14,.42],[-.38,.1,.4,.44],[-.1,-.02,-.52,.
    M.compose(V.set(x,0,z),Q.identity(),SC.set(.17,h,.17));trunks.setMatrixAt(ti++,M)});pm.castShadow=pm.receiveShadow=true;scene.add(pm)}
  trunks.castShadow=true;trunks.receiveShadow=true;scene.add(trunks);
  // shrub beds
- const keep=SHRUBS.filter(p=>!clear(p[0],p[1],.86)),sh=PHONE?keep.filter((_,i)=>i%2===0):keep,sm=new THREE.InstancedMesh(cards([[0,0,0,1]],PHONE?7:9,71,true),leafMat,sh.length),sg=[0x5a8a3e,0x7fa84c,0x48753a,0x93ad55,0x6b9a56];
+ const keep=SHRUBS.filter(p=>!IN_BLOCK(p[0],p[1])&&!clear(p[0],p[1],.86)&&!F.pools.some(q=>inPoly(p,q.o))),sh=PHONE?keep.filter((_,i)=>i%2===0):keep,sm=new THREE.InstancedMesh(cards([[0,0,0,1]],PHONE?7:9,71,true),leafMat,sh.length),sg=[0x5a8a3e,0x7fa84c,0x48753a,0x93ad55,0x6b9a56];
  sh.forEach(([x,y,q],i)=>{const [wx,wz]=toW([x,y]),R=q*S*(PHONE?1.15:.95);Q.setFromAxisAngle(Y,r()*6.283);M.compose(V.set(wx,.05,wz),Q,SC.set(R,R*(.55+r()*.4),R));sm.setMatrixAt(i,M);sm.setColorAt(i,col.setHex(sg[Math.floor(r()*sg.length)]).offsetHSL((r()-.5)*.03,0,(r()-.5)*.07).multiplyScalar(1.6))});
  sm.receiveShadow=true;sm.castShadow=!PHONE;scene.add(sm);
  // small garden lights after dark
@@ -322,16 +345,18 @@ for(const id of Object.keys(F.stacks).sort()){
  const seed=+id*7,near=(m,a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,t=(m[0]-a[0])*dx+(m[1]-a[1])*dz;return t>-.3&&t<L+.3&&Math.abs((m[0]-a[0])*dz-(m[1]-a[1])*dx)<.5};
  let area=0;pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1]});const sg=Math.sign(area);
  const others=Object.entries(F.stacks).filter(([k,o])=>o.block===d.block&&k!==id).map(([,o])=>o.poly.map(toW)).concat([F.cores[d.block].map(toW)]);
+ const bays=d.bays.map(([a,b,t,l,r])=>({a:toW(a),b:toW(b),t,l,r}));
  const kind=(a,b,L)=>{const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],par=(p,r2)=>Math.abs(((b[0]-a[0])*(r2[1]-p[1])-(b[1]-a[1])*(r2[0]-p[0]))/L/Math.hypot(r2[0]-p[0],r2[1]-p[1]))<.15;
   if((near(m,q[2],q[3])&&par(q[2],q[3]))||(near(m,q[1],q[2])&&par(q[1],q[2])))return 'door';
+  if(L>1.2&&bays.some(w=>near(m,w.a,w.b)&&par(w.a,w.b)))return 'glazed';
   let an=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;an=((an+90)%180+180)%180-90;if(an<-50||an>4)return 'gable';
   const n=[(b[1]-a[1])/L*sg,-(b[0]-a[0])/L*sg];for(let t=.6;t<13;t+=.7)if(others.some(o=>inPoly([m[0]+n[0]*t,m[1]+n[1]*t],o)))return 'service';
-  return 'glazed'};
+  return 'service'};
  const type=(a,b,L,i)=>{const k=kind(a,b,L);
   if(k==='door')return L>1.4?[2,Math.max(1,Math.round(L/3.2)),(seed+i)%COLS]:[3,.5,.1];
-  if(k==='glazed'&&L>1.2)return[1,Math.max(1,Math.round(L/1.55))/2,(seed+i*2)%COLS];
+  if(k==='glazed'&&L>1.2)return[1,1,(seed+i*2)%COLS];
   if(k==='service'&&L>2)return[3,Math.max(1,Math.round(L/3.6)),1+(seed+i)%2];return[3,Math.min(.8,L/12),.1]};
- g.userData={id,block:d.block,c:new THREE.Vector3(cx,0,cz),q,u,v,outDir,shape:shapeOf(d.poly),pts,type,kind,sg,lobby:LOBBY.has(id),data:d,bump:d.bump?d.bump.map(toW):null};
+ g.userData={id,block:d.block,c:new THREE.Vector3(cx,0,cz),q,u,v,outDir,shape:shapeOf(d.poly),pts,type,kind,sg,lobby:LOBBY.has(id),data:d,bays,bump:d.bump?d.bump.map(toW):null};
  group.add(g);stacks.push(g);
 }
 const cores=Object.entries(F.cores).map(([b,c])=>{const p=c.map(toW),xs=p.map(a=>a[0]),zs=p.map(a=>a[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,mz=(Math.min(...zs)+Math.max(...zs))/2;
@@ -348,47 +373,51 @@ const _M=new THREE.Matrix4(),_Q=new THREE.Quaternion(),_Y=new THREE.Vector3(0,1,
 // a box from point a to point b (world x,z), at height y, with height h and thickness t
 function edgeBox(list,a,b,y,h,t){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);_Q.setFromAxisAngle(_Y,-Math.atan2(dz,dx));
  _M.compose(new THREE.Vector3((a[0]+b[0])/2,y,(a[1]+b[1])/2),_Q,new THREE.Vector3(L,h,t));list.push(_M.clone())}
-const unitBox=new THREE.BoxGeometry(1,1,1);
+const unitBox=new THREE.BoxGeometry(1,1,1),flatPanel=new THREE.PlaneGeometry(1,1);   // railings are one layer, so their bars can't interfere with a second set behind
+const barMatS=barMat.clone();barMatS.alphaMap=barTex.clone();barMatS.alphaMap.repeat.set(.47,1);barMatS.alphaMap.needsUpdate=true;
 const blindMat={mesh:new THREE.MeshStandardMaterial({color:0x55595a,roughness:.9,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}),solid:new THREE.MeshStandardMaterial({color:0xd9d5cb,roughness:.85})};
 let blinds=null;
 function drawBlinds(){if(blinds){scene.remove(blinds);blinds.dispose();blinds=null}
- if(zip==='up')return;const L=[];const one=(g,f)=>{if(f<2||f>floors)return;const {q,data}=g.userData,y=(f-1)*STOREY+1.72;edgeBox(L,q[0],q[1],y,2.9,.05);if(!data.sideWall)edgeBox(L,q[0],q[3],y,2.9,.05)};
+ if(zip==='up')return;const L=[];const one=(g,f)=>{if(f<2||f>floors||cut&&cut.m===g&&cut.floor===f)return;const {q,data}=g.userData,y=(f-1)*STOREY+1.72;edgeBox(L,q[0],q[1],y,2.9,.05);if(!data.sideWall)edgeBox(L,q[0],q[3],y,2.9,.05)};
  if(mode==='noise')for(const g of stacks)for(let f=2;f<=floors;f++)one(g,f);else if(sel&&sel.floor)one(sel.stack,sel.floor);
  if(!L.length)return;blinds=new THREE.InstancedMesh(unitBox,blindMat[zip],L.length);L.forEach((m,i)=>blinds.setMatrixAt(i,m));scene.add(blinds)}
 function build(){
  const h=floors*STOREY,WL=new Walls(4),WC=new Walls(2);
  for(const g of stacks){for(const c of g.children)c.geometry.dispose();g.clear()}
  for(const i of inst){scene.remove(i);i.dispose()}inst=[];
- const white=[],glass=[],rail=[],lamp=[],lr=rnd(91),fin=[],ledge=[],bronze=[],crown=[],bars=[],grey=[],hole=[],col=[],H1=h+CROWN,full=mode==='facade';
+ const white=[],glass=[],rail=[],lamp=[],lr=rnd(91),fin=[],ledge=[],bronze=[],crown=[],bars=[],barsS=[],grey=[],hole=[],col=[],H1=h+CROWN,full=mode==='facade';
  for(const g of stacks){
-  const {id,q,u,v,shape,pts,type,kind,sg,lobby}=g.userData,dd=g.userData.data;
+  const {id,q,u,v,outDir,shape,pts,type,kind,sg,lobby}=g.userData,dd=g.userData.data;
   const flat=mode==='plan'?lin(planColour(id)):mode==='safety'?lin(ZIP.has(id)?0xf2a20c:DOOR.has(id)?0xf07fb4:0xe6e6e0):[1,1,1];
   const colour=mode==='noise'?f=>lin(noiseHex(NTAB[id][Math.max(f,2)-1][0]-ZIPIL[zip])):()=>flat;
-  WL.prism(pts,0,floors,STOREY,{type,colour,roof:mode==='facade'?[.82,.81,.79]:colour(floors),row:(+id)%ROWS,skip:lobby?1:0});
-  if(lobby){const y1=STOREY,sh=worldShape(pts);const band=new THREE.Mesh(extrude(sh,.7,y1-.55),full?drumMat:paleMat);band.castShadow=true;band.receiveShadow=true;g.add(band);
+  WL.prism(pts,0,floors,STOREY,{type,colour,roof:mode==='facade'?[.82,.81,.79]:colour(floors),row:(+id)%ROWS,skip:lobby?1:0,gap:cut&&cut.id===id?cut.floor-1:-1});
+  if(lobby){const y1=STOREY,sh=worldShape(pts);const band=new THREE.Mesh(extrude(sh,.55,y1-.55),full?drumMat:paleMat);band.castShadow=true;band.receiveShadow=true;g.add(band);
    const cxz=g.userData.c;pts.forEach((p,i)=>{if(i%2)return;const d=Math.hypot(cxz.x-p[0],cxz.z-p[1])||1,x=p[0]+(cxz.x-p[0])/d*.9,z=p[1]+(cxz.z-p[1])/d*.9;_M.compose(new THREE.Vector3(x,1.4,z),_Q.setFromAxisAngle(_Y,-Math.atan2(u.z,u.x)),new THREE.Vector3(.7,2.8,.7));col.push(_M.clone())})}
-  if(g.userData.bump)WL.prism(g.userData.bump,0,floors,STOREY,{type:(a,b,L,i)=>L<1.9?[3,L/3.4,.1]:[3,1,1+(+id+i)%5],colour:mode==='noise'?()=>[.82,.8,.77]:colour,roof:[.92,.91,.89]});
+  if(g.userData.bump)WL.prism(g.userData.bump,0,floors,STOREY,{type:(a,b,L,i)=>L<1.9?[3,L/3.4,.1]:[3,1,1+(+id+i)%5],colour:mode==='noise'?()=>[.82,.8,.77]:colour,roof:[.92,.91,.89],gap:cut&&cut.id===id?cut.floor-1:-1});
   const pk=new THREE.Mesh(extrude(shape,h));pk.visible=false;pk.userData.stack=g;g.add(pk);     // unseen, only for clicking
   if(dd.ledges)for(const [a,b] of dd.ledges){const A=toW(a),B=toW(b);for(let f=2;f<=floors;f++)edgeBox(white,A,B,(f-1)*STOREY+.08,.16,.5)}
   // facade relief, wall by wall
   pts.forEach((p,i)=>{const n=pts[(i+1)%pts.length],L=Math.hypot(n[0]-p[0],n[1]-p[1]);if(L<.4)return;const k=kind(p,n,L),dx=(n[0]-p[0])/L,dz=(n[1]-p[1])/L,ox=dz*sg,oz=-dx*sg,at=(t,o)=>[p[0]+dx*t+ox*o,p[1]+dz*t+oz*o],y0=lobby?STOREY:0,Q=new THREE.Quaternion().setFromAxisAngle(_Y,-Math.atan2(dz,dx));
    const post=(list,t,o,w,d,a,b)=>{const c=at(t,o);_M.compose(new THREE.Vector3(c[0],(a+b)/2,c[1]),Q,new THREE.Vector3(w,b-a,d));list.push(_M.clone())};
-   if(k==='glazed'&&L>1.2){const nb=Math.max(1,Math.round(L/1.55)),st=L/nb,br=nb>3?(+id%2?Math.ceil(nb*.36):Math.floor(nb*.64)):-1;
-    for(let j=1;j<nb;j++)post(j===br?bronze:fin,j*st,.2,j===br?.34:.11,j===br?.62:.42,y0,h+(j===br?CROWN*.35:0));
-    for(let f=(lobby?2:1);f<=floors;f++){const A=at(.05,.17),B=at(L-.05,.17);edgeBox(ledge,A,B,f*STOREY-.06,.13,.36)}
-    post(white,.09,.2,.17,.62,y0,H1);post(white,L-.09,.2,.17,.62,y0,H1);
+   if(k==='glazed'&&L>1.2){
     edgeBox(crown,at(0,-.1),at(L,-.1),h+CROWN/2,CROWN,.22);edgeBox(white,at(0,.02),at(L,.02),H1+.05,.12,.8)}
    else{edgeBox(white,at(-.02,-.13),at(L+.02,-.13),h+CROWN/2,CROWN,.26);
     if(k==='service'&&L>3&&full){const cc=cores.find(c=>c.b===String(g.userData.block)),far=Math.hypot(p[0]-cc.mx,p[1]-cc.mz)>Math.hypot(n[0]-cc.mx,n[1]-cc.mz),w=Math.min(2.3,L*.5),t0=far?.15:L-.15-w,t1=t0+w;
-     for(let f=2;f<=floors;f++){const y=(f-1)*STOREY,c=at((t0+t1)/2,.5);edgeBox(white,at(t0,.5),at(t1,.5),y+.05,.14,1.05);edgeBox(bars,at(t0,1),at(t1,1),y+.65,1,.03);const e=far?t0:t1;edgeBox(bars,at(e,.02),at(e,1),y+.65,1,.03);
+     for(let f=2;f<=floors;f++){const y=(f-1)*STOREY,c=at((t0+t1)/2,.5);edgeBox(white,at(t0,.5),at(t1,.5),y+.05,.14,1.05);edgeBox(bars,at(t0,1),at(t1,1),y+.65,1,.03);const e=far?t0:t1;edgeBox(barsS,at(e,.02),at(e,1),y+.65,1,.03);
       _M.compose(new THREE.Vector3(c[0],y+.5,c[1]),Q,new THREE.Vector3(1.5,.75,.38));grey.push(_M.clone())}}}});
+  // bedroom bays as on the floor plan and the site photos: a ledge at every floor, one slim fin a third of the way across,
+  // a brown wall between the master bedroom and its neighbour, grey between the others, white at the ends
+  {const o=outDir,Q=new THREE.Quaternion().setFromAxisAngle(_Y,-Math.atan2(u.z,u.x)),y0=lobby?STOREY:0,post=(list,p,w,dp,a,b)=>{_M.compose(new THREE.Vector3(p[0]+o.x*dp/2,(a+b)/2,p[1]+o.z*dp/2),Q,new THREE.Vector3(w,b-a,dp));list.push(_M.clone())};
+   g.userData.bays.forEach((w,i)=>{const L=Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]),at=t=>[w.a[0]+(w.b[0]-w.a[0])*t,w.a[1]+(w.b[1]-w.a[1])*t],mid=at(.5),wall=(t,c)=>c==='b'?post(bronze,at(t),.2,.8,y0,h+CROWN):c==='g'?post(ledge,at(t),.2,.62,y0,h):post(white,at(t),.2,.66,y0,H1);
+    post(fin,at(w.t),.1,.5,y0,h);if(!i)wall(.1/L,w.l);wall(i===g.userData.bays.length-1?1-.1/L:1,w.r);
+    for(let f=lobby?1:0;f<=floors;f++){_M.compose(new THREE.Vector3(mid[0]+o.x*.29,f*STOREY+(f?.13:.05),mid[1]+o.z*.29),Q,new THREE.Vector3(L,.2,.58));ledge.push(_M.clone())}})}
   // balcony: slab per floor, glass on the two open sides, rail on top, roof over the top floor
   const c0=q[0],c1=q[1],c3=q[3],cen=[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2];
   const ang=-Math.atan2(u.z,u.x),bw=u.length(),bd=v.length();
   for(let f=2;f<=floors+1;f++){const y=(f-1)*STOREY;
    _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(cen[0],y+.12,cen[1]),_Q,new THREE.Vector3(bw+.2,.26,bd+.2));(full?ledge:white).push(_M.clone());
    if(lr()<.5){_M.compose(new THREE.Vector3(cen[0],y-.03,cen[1]),_Q,new THREE.Vector3(.7,.05,.7));lamp.push(_M.clone())}
-   if(f<=floors){edgeBox(glass,c0,c1,y+.8,1.1,.04);edgeBox(rail,c0,c1,y+1.37,.05,.07);if(!dd.sideWall){edgeBox(glass,c0,c3,y+.8,1.1,.04);edgeBox(rail,c0,c3,y+1.37,.05,.07)}}}
+   if(f<=floors){edgeBox(glass,c0,c1,y+.8,1.1,.04);edgeBox(rail,c0,c1,y+1.37,.05,.07);if(!dd.sideWall){edgeBox(glass,c0,c3,y+.8,1.1,.04);edgeBox(rail,c0,c3,y+1.37,.05,.07)}else if(dd.ret>.3){const e=[c1[0]+(q[2][0]-c1[0])/bd*dd.ret,c1[1]+(q[2][1]-c1[1])/bd*dd.ret];edgeBox(glass,c1,e,y+.8,1.1,.04);edgeBox(rail,c1,e,y+1.37,.05,.07)}}}
   if(dd.sideWall)edgeBox(white,c0,c3,H1/2,H1,.25);
   _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(c0[0],(h+.5)/2,c0[1]),_Q,new THREE.Vector3(.2,h+.5,.42));white.push(_M.clone());   // balcony corner post
  }
@@ -399,8 +428,8 @@ function build(){
  if(bodies){for(const m of bodies){scene.remove(m);m.geometry.dispose()}}
  bodies=[new THREE.Mesh(WL.geo(),matSet(mode==='facade'?'real':'pale')),new THREE.Mesh(WC.geo(),[roofMat,coreMat])];
  for(const m of bodies){m.castShadow=m.receiveShadow=true;scene.add(m)}
- const mk=(list,mat,sh=true)=>{const im=new THREE.InstancedMesh(unitBox,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=sh;im.receiveShadow=true;scene.add(im);inst.push(im)};
- mk(white,whiteMat);mk(fin,full?bladeMat:paleMat);mk(ledge,full?ledgeMat:paleMat);mk(bronze,full?bronzeMat:paleMat);mk(crown,full?crownMat:paleMat);mk(col,whiteMat);mk(hole,voidMat,false);if(full){mk(bars,barMat);mk(grey,ledgeMat)}mk(rail,railMat);mk(glass,balcGlass,false);mk(lamp,lampMat,false);
+ const mk=(list,mat,sh=true,shape=unitBox)=>{const im=new THREE.InstancedMesh(shape,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=sh;im.receiveShadow=true;scene.add(im);inst.push(im)};
+ mk(trimmed(white),whiteMat);mk(trimmed(fin),full?bladeMat:paleMat);mk(trimmed(ledge),full?ledgeMat:paleMat);mk(trimmed(bronze),full?bronzeMat:paleMat);mk(crown,full?crownMat:paleMat);mk(col,whiteMat);mk(trimmed(hole),voidMat,false);if(full){mk(trimmed(bars),barMat,true,flatPanel);mk(trimmed(barsS),barMatS,true,flatPanel);mk(trimmed(grey),ledgeMat)}mk(trimmed(rail),railMat);mk(trimmed(glass),balcGlass,false);mk(lamp,lampMat,false);
  for(const l of labels)if(!l.userData.fixed)l.position.y=h+6;
  if(sel)showUnit(sel.stack,sel.floor,false);
  drawBlinds();redraw();
