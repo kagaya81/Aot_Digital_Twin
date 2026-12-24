@@ -1,5 +1,7 @@
 import sys;sys.path.insert(0,'.')
 from reg import *
+from shapely.geometry import Point
+CEN=json.load(open('centroid.json'))   # where each plan was fitted on the site; fixed, so a later change to a balcony doesn't shift the building
 R2=json.load(open('reg2.json'));E0=.36
 def solidmask(k):
     m=mask(k);s=F['stacks'][k];P=np.zeros(I.shape[:2],np.uint8)
@@ -14,7 +16,7 @@ def solidmask(k):
 def shape(k):
     t=T[k].lower();b,bal,_=unit(t);mir=R2[k]['mir'] if 0 else int(k in MIR);g=unary_union([b,bal]).buffer(.02)
     if g.geom_type!='Polygon': g=max(g.geoms,key=lambda q:q.area)
-    f=(lambda p:affinity.scale(p,-1,1,origin=(0,0))) if mir else (lambda p:p);c=f(g).centroid;mv=lambda p:affinity.translate(f(p),-c.x,-c.y);return mv(g),mv(b),mv(bal),mir,(c.x,c.y)
+    f=(lambda p:affinity.scale(p,-1,1,origin=(0,0))) if mir else (lambda p:p);c=Point(*CEN[t]);c=f(c);mv=lambda p:affinity.translate(f(p),-c.x,-c.y);return mv(g),mv(b),mv(bal),mir,(c.x,c.y)
 MIR=set('09 13 35 37 41 45 18 24 26 28 38 52 56 39 04 08 10 22 50 20 03 07 49 27'.split())
 def block(B):
     ks=sorted(k for k in F['stacks'] if str(F['stacks'][k]['block'])==B);M={k:solidmask(k) for k in ks};SH={k:shape(k) for k in ks}

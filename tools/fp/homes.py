@@ -14,7 +14,8 @@ for t,u in UN.items():
     ix=lambda x:(x-X0)/s;iy=lambda y:(oy-y)/s;px=lambda x:round(x*s+X0,1);py=lambda y:round(oy-y*s,1)
     body,bal,_=unit(t);bx0,by0,bx1,by1=bal.bounds;x0,_,x1,_=body.bounds
     ring=[(x,-y) for x,y in body.simplify(.03).exterior.coords[:-1]];yf,yb=-by0,-by1      # railing line, living room side
-    right=abs(x1-bx1)<abs(bx0-x0) or t in('d3f','c2p','c3s','d1')
+    right=abs(x1-bx1)<abs(bx0-x0) or t in('d3f','c3s','d1')
+    right={'c1':True,'c2p':False}.get(t,right)      # solid wall on the bedroom side, railing round the outer corner
     bays=[[r3(b['a']),r3(b['b']),r3(-b['y']),r3(b['fin']),b['l'],b['r']] for b in B[t]]
     # spots
     sp={}
@@ -35,7 +36,11 @@ for t,u in UN.items():
     # skin: a slab over every room, balcony floor, beam over the sliding door, wall above and below each window, solid side wall
     sk=[[r3(q['lo'][0]-.1),r3(q['lo'][1]-.1),r3(q['hi'][0]+.1),r3(q['hi'][1]+(.1 if k!='balcony' else 0)),2.905 if k=='balcony' else 2.9,3] for k,q in R.items()]
     q=R['balcony'];sk.append([q['lo'][0]-.1,q['lo'][1],q['hi'][0]+.05,q['hi'][1]-.03,-.25,-.02]);sk.append([q['lo'][0],q['lo'][1]+.01,q['hi'][0]+.05,q['lo'][1]+.09,2.42,2.95])
-    e=q['hi'][0] if right else q['lo'][0];w0=min(v['lo'][1] for v in R.values());side=[e+.02,q['lo'][1]-.3,e+.14,q['hi'][1]+.01] if right else [e-.14,q['lo'][1]-.3,e-.02,q['hi'][1]+.01];sk.append(side+[-.25,3])
+    e=q['hi'][0] if right else q['lo'][0];w0=min(v['lo'][1] for v in R.values());side=[e+.02,q['lo'][1]-.3,e+.14,q['hi'][1]+.01] if right else [e-.14,q['lo'][1]-.3,e-.02,q['hi'][1]+.01];
+    if t in('c1','c2p'):side[1]=q['lo'][1]+.02      # a room lies straight behind this wall: stop at its front
+    sk.append(side+[-.25,3])
+    if t in('c1','c2p'):      # outer side: wall from the living room as far as the railing
+        e=q['lo'][0] if right else q['hi'][0];y=iy(80.6 if t=='c1' else 74.3);sk.append(([e-.14,q['lo'][1]-.3,e-.02,y] if right else [e+.02,q['lo'][1]-.3,e+.14,y])+[-.25,3])
     for i,(a,b,y,_,_,_) in enumerate(bays):
         sk+= [[a,y-.06,b,y,2.5,3],[a,y-.06,b,y,-.25,.05]]
         if i<len(bays)-1:

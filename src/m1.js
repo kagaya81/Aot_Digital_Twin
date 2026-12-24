@@ -419,8 +419,11 @@ function build(){
    _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(cen[0],y+.1,cen[1]),_Q,new THREE.Vector3(bw+.15,.3,bd+.2));(full?ledge:white).push(_M.clone());
    if(lr()<.5){_M.compose(new THREE.Vector3(cen[0],y-.07,cen[1]),_Q,new THREE.Vector3(.7,.05,.7));lamp.push(_M.clone())}
    if(f<=floors){edgeBox(glass,c0,c1,y+.8,1.1,.04);edgeBox(rail,c0,c1,y+1.37,.05,.07);if(!dd.sideWall){edgeBox(glass,c0,c3,y+.8,1.1,.04);edgeBox(rail,c0,c3,y+1.37,.05,.07)}else if(dd.ret>.9){const rt=dd.ret-.63,e=[c1[0]+(q[2][0]-c1[0])/bd*rt,c1[1]+(q[2][1]-c1[1])/bd*rt];edgeBox(glass,c1,e,y+.8,1.1,.04);edgeBox(rail,c1,e,y+1.37,.05,.07)}}}
-  if(dd.sideWall)edgeBox(white,c0,[c3[0]+(c3[0]-c0[0])/bd*.3,c3[1]+(c3[1]-c0[1])/bd*.3],H1/2,H1,.34);      // runs a little past the window line, so no sliver of it shows at the corner
-  _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(c0[0],(h+.5)/2,c0[1]),_Q,new THREE.Vector3(.2,h+.5,.42));white.push(_M.clone());   // balcony corner post
+  // C1 and C2P: the solid wall is on the bedroom side, set against that window's own wall; the outer corner is railing for a metre, then wall back to the living room
+  const vx=(c3[0]-c0[0])/bd,vz=(c3[1]-c0[1])/bd,ux=(c1[0]-c0[0])/bw,uz=(c1[1]-c0[1])/bw,s0=dd.outer?[c0[0]-ux*.1,c0[1]-uz*.1]:c0;
+  if(dd.outer){const rt=dd.ret-.63,wa=t=>[c1[0]+vx*t+ux*.02,c1[1]+vz*t+uz*.02];edgeBox(white,wa(rt),wa(bd+.3),H1/2,H1,.24)}
+  if(dd.sideWall)edgeBox(white,s0,[s0[0]+vx*(bd+.3),s0[1]+vz*(bd+.3)],H1/2,H1,.34);      // runs a little past the window line, so no sliver of it shows at the corner
+  _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(s0[0],(h+.5)/2,s0[1]),_Q,new THREE.Vector3(.2,h+.5,.42));white.push(_M.clone());   // balcony corner post
  }
  for(const c of cores){WC.prism(c.pts,0,floors,STOREY,{type:(a,b,L)=>L>1.6?[1,1,0]:[1,.12,0],top:2.6,roof:[.8,.8,.79]});
   const dg=extrude(worldShape(c.drum),h+3.4);const dm=new THREE.Mesh(dg,full?drumMat:paleMat);dm.castShadow=dm.receiveShadow=true;scene.add(dm);inst.push(Object.assign(dm,{dispose(){dg.dispose()}}));
