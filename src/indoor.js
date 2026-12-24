@@ -20,8 +20,34 @@ let sunUp=1;function lightHome(u=sunUp){sunUp=u;const k=smooth(-.05,.3,u);uDay.v
  if(!inside)return;const g=inside.H.group,E=inside.H.P.ext,c=homeSun.target.position.set((E[0]+E[2])/2,1.4,-(E[1]+E[3])/2),R=Math.hypot(E[2]-E[0],E[3]-E[1])/2+.8;g.localToWorld(c);homeSun.position.copy(c).addScaledVector(sunAt,320);homeSun.updateMatrixWorld();homeSun.target.updateMatrixWorld();
  const k2=homeSun.shadow.camera;k2.left=k2.bottom=-R;k2.right=k2.top=R;k2.near=5;k2.far=340;k2.updateProjectionMatrix();homeSun.shadow.needsUpdate=true}
 const REV=renderer.reversedDepthBuffer,NEARK=REV?.5:GPU?0:-.5;
-const nearer=m=>{const p=T3.cameraProjectionMatrix.mul(T3.modelViewMatrix.mul(vec4(positionLocal,1)));m.vertexNode=Fn(()=>{const c=p.toVar();return vec4(c.xy,mix(c.z,c.z.mul(.5).add(c.w.mul(NEARK)),uIn),c.w)})();
+// a true mirror: the home drawn again from behind the glass. uMirPl: the glass, as a plane in the world. uMirPass 1: that second drawing is under way. uMirOn 1: its picture is ready to show
+const uMirPl=uniform(new THREE.Vector4(0,1,0,0)),uMirPass=uniform(0),uMirOn=uniform(0),uMirVP=uniform(new THREE.Matrix4()),uMirUV=uniform(new THREE.Vector2(1,1)),MIR_K=.3,
+ mirS=PHONE?768:1280,homeRT=new THREE.RenderTarget(mirS,mirS,{type:THREE.HalfFloatType,samples:PHONE?0:4});
+// in that drawing depth is measured from the glass, so whatever stands behind it is cut away
+const nearer=m=>{const p=T3.cameraProjectionMatrix.mul(T3.modelViewMatrix.mul(vec4(positionLocal,1))),far=dot(T3.modelWorldMatrix.mul(vec4(positionLocal,1)).xyz,uMirPl.xyz).add(uMirPl.w).mul(MIR_K);
+ m.vertexNode=Fn(()=>{const c=p.toVar(),z=REV?c.w.sub(far):GPU?far:far.mul(2).sub(c.w);return vec4(c.xy,mix(mix(c.z,c.z.mul(.5).add(c.w.mul(NEARK)),uIn),z,uMirPass),c.w)})();
  if(!REV&&renderer.logarithmicDepthBuffer)m.depthNode=T3.viewZToLogarithmicDepth(T3.positionView.z,T3.cameraNear,T3.cameraFar).mul(mix(1,.5,uIn));m.fog=false;return m};
+// every flat piece of mirror in a home: which way it faces, its corners and its size
+function panesOf(H){const L=[],a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3(),e=new THREE.Vector3();H.glass=[];
+ H.group.traverse(o=>{if(!o.isMesh||!o.userData.d||!o.userData.d.mirror)return;H.glass.push(o);const p=o.geometry.attributes.position,ix=o.geometry.index,by={};
+  for(let i=0;i<ix.count;i+=3){a.fromBufferAttribute(p,ix.getX(i));b.fromBufferAttribute(p,ix.getX(i+1));c.fromBufferAttribute(p,ix.getX(i+2));n.crossVectors(b.sub(a),c.sub(a));const A=n.length()/2;if(A<1e-6)continue;n.normalize();const d=-n.dot(a),k=[n.x,n.y,n.z,d].map(v=>Math.round(v*200)).join(),q=by[k]||(by[k]={n:n.clone(),d,area:0,pts:[]});q.area+=A;for(let j=0;j<3;j++)q.pts.push(new THREE.Vector3().fromBufferAttribute(p,ix.getX(i+j)))}
+  for(const q of Object.values(by)){if(q.area<.04)continue;const u=Math.abs(q.n.y)>.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0).cross(q.n).normalize(),v=q.n.clone().cross(u);let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const w of q.pts){const s=w.dot(u),t=w.dot(v);u0=Math.min(u0,s);u1=Math.max(u1,s);v0=Math.min(v0,t);v1=Math.max(v1,t)}
+   const at=(s,t)=>q.n.clone().multiplyScalar(-q.d).addScaledVector(u,s).addScaledVector(v,t);L.push({n:q.n,d:q.d,area:q.area,c:at((u0+u1)/2,(v0+v1)/2),box:[at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)]})}});return L}
+const homeCam=new THREE.PerspectiveCamera(),mM=new THREE.Matrix4(),mV=new THREE.Vector4(),mP=new THREE.Vector3(),mN=new THREE.Vector3(),flipX=new THREE.Matrix4().makeScale(-1,1,1),bufS=new THREE.Vector2();homeCam.matrixAutoUpdate=homeCam.matrixWorldAutoUpdate=false;
+// before each picture: find the mirror the visitor is looking at and draw what it shows
+function homeMirror(){uMirOn.value=0;if(!inside)return;const H=inside.H,g=H.group,L=H.panes||(H.panes=panesOf(H));if(!L.length)return;camera.updateMatrixWorld();g.worldToLocal(mP.copy(camera.position));mM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+ const sees=(q)=>{if(!H.open||H.cut)return true;const G=H.G;for(const p of [q.c,...q.box]){const x=p.x+(q.c.x-p.x)*.1+q.n.x*.1,z=p.z+(q.c.z-p.z)*.1+q.n.z*.1,m=Math.ceil(Math.hypot(mP.x-x,mP.z-z)/.05);let ok=true;for(let i=0;i<m&&ok;i++){const a=Math.floor((x+(mP.x-x)*i/m)/G.cs),b=Math.floor(-(z+(mP.z-z)*i/m)/G.cs);ok=a<0||b<0||a>=G.w||b>=G.h||H.open[b*G.w+a]===1}if(ok)return true}return false};
+ let best=null,bs=1e9;for(const q of L){if(q.n.dot(mP)+q.d<.01)continue;const l=mP.distanceTo(q.c)/Math.sqrt(q.area);if(l>bs||l>14)continue;let x0=9,x1=-9,y0=9,y1=-9,full=false;for(const p of q.box){mV.set(p.x,p.y,p.z,1).applyMatrix4(g.matrixWorld).applyMatrix4(mM);if(mV.w<.05){full=true;continue}const x=mV.x/mV.w,y=mV.y/mV.w;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  if(full){if(x0===9)continue;x0=y0=-1;x1=y1=1}x0=Math.max(-1,x0-.01);x1=Math.min(1,x1+.01);y0=Math.max(-1,y0-.01);y1=Math.min(1,y1+.01);if(x1-x0<.004||y1-y0<.004||!sees(q))continue;best={q,x0,x1,y0,y1};bs=l}
+ if(!best)return;const {q,x0,x1,y0,y1}=best;mN.copy(q.n).transformDirection(g.matrixWorld);const D=-mN.dot(g.localToWorld(mP.copy(q.c)));uMirPl.value.set(mN.x,mN.y,mN.z,D);
+ const {x,y,z}=mN,C=homeCam;C.coordinateSystem=camera.coordinateSystem;C._reversedDepth=camera.reversedDepth;C.near=camera.near;C.far=camera.far;C.fov=camera.fov;C.aspect=camera.aspect;
+ C.matrixWorld.set(1-2*x*x,-2*x*y,-2*x*z,-2*x*D,-2*x*y,1-2*y*y,-2*y*z,-2*y*D,-2*x*z,-2*y*z,1-2*z*z,-2*z*D,0,0,0,1).multiply(camera.matrixWorld).multiply(flipX);C.matrix.copy(C.matrixWorld);C.matrixWorldInverse.copy(C.matrixWorld).invert();
+ // left and right change places, then only the part of the view the mirror fills is drawn
+ const e=C.projectionMatrix.copy(camera.projectionMatrix).elements,sx=2/(x1-x0),sy=2/(y1-y0),tx=(x1+x0)/(x1-x0),ty=-(y1+y0)/(y1-y0);e[8]*=-1;for(let j=0;j<16;j+=4){e[j]=sx*e[j]+tx*e[j+3];e[j+1]=sy*e[j+1]+ty*e[j+3]}C.projectionMatrixInverse.copy(C.projectionMatrix).invert();uMirVP.value.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);
+ renderer.getDrawingBufferSize(bufS);const w=Math.max(16,Math.min(mirS,Math.ceil((x1-x0)/2*bufS.x))),h=Math.max(16,Math.min(mirS,Math.ceil((y1-y0)/2*bufS.y)));homeRT.viewport.set(0,0,w,h);uMirUV.value.set(w/mirS,h/mirS);
+ // on a phone the grounds are left out of the second drawing; the sky stays
+ const keep=new Set([g,dome]),off=[...H.glass,lawnGrass,...(PHONE?scene.children.filter(o=>!keep.has(o)&&(o.isMesh||o.isSprite)):[])].filter(o=>o.visible);for(const o of off)o.visible=false;
+ const was=renderer.getRenderTarget(),wm=mirrorOn;setWater(false);uMirPass.value=1;dome.position.setFromMatrixPosition(C.matrixWorld);renderer.setRenderTarget(homeRT);renderer.render(scene,C);renderer.setRenderTarget(was);uMirPass.value=0;uMirOn.value=1;setWater(wm);dome.position.copy(camera.position);for(const o of off)o.visible=true}
 const INDOOR={};      // interiors already loaded
 const TEXS={};      // finishes shared by all the homes
 // keep only the last few homes in memory
@@ -54,7 +80,8 @@ async function loadIndoor(k,tell){if(INDOOR[k]){const h=INDOOR[k];delete INDOOR[
  const real=(d,r,name,live,loose)=>{const E=live?EL:EB,at=loose?toL(positionWorld.sub(uOrg)):positionLocal,m=new THREE.MeshBasicNodeMaterial(),N=normalWorld.mul(faceDirection),R=toL(reflect(V.negate(),N)),nv=clamp(abs(dot(N,V)),0,1),env=q=>pmremTexture(PR[r],box(R,r,at),float(q)).mul(uDay),fr=pow(oneMinus(nv),5);let c;
   if(d.emis){c=color(d.col).mul(d.emis);if(d.emis<2)c=c.mul(mix(.55,.95,smoothstep(.8,2.2,positionLocal.y)))}
   else if(d.lm){c=(name==='wallw'?paintOf(r):name.startsWith('vinyl')?alb(d).mul(FLOOR):alb(d)).mul(E.mul(uDay).add(beam(N)));if(d.rough<.6)c=c.add(env(d.rough).mul(fr.mul(Math.max(1-d.rough,.04)-.04).add(.04)).mul(d.spec??1).mul(smoothstep(0,.5,luminance(E)).mul(.9).add(.1)))}
-  else if(d.mirror)c=env(0).mul(color(d.col));
+  else if(d.mirror){const q=uMirVP.mul(vec4(positionWorld,1)),t=vec2(q.x.div(q.w).mul(.5).add(.5),oneMinus(q.y.div(q.w).mul(.5).add(.5))).mul(uMirUV),on=uMirOn.greaterThan(.5).and(abs(dot(positionWorld,uMirPl.xyz).add(uMirPl.w)).lessThan(.004)).and(dot(normalWorld,uMirPl.xyz).greaterThan(.9));
+   m.colorNode=T3.select(on,texture(homeRT.texture,t).rgb,env(0).mul(uGain)).mul(color(d.col));return nearer(m)}
   else if(d.glass){m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;const f=fr.mul(.96).add(.045),a=max(f,float(d.glass>.3?d.glass:.05));c=env(.02).mul(f).add(color(d.col).mul(d.glass>.3?.1:.03)).div(a);m.opacityNode=a}
   else if(d.metal>.6)c=env(d.rough).mul(color(d.col)).add(color(d.col).mul(.03));
   else{c=pmremTexture(PR[r],toL(N),float(1)).mul(uDay).add(beam(N).mul(.9)).mul(alb(d));if(d.rough<.8)c=c.add(env(d.rough).mul(fr.mul(Math.max(1-d.rough,.04)-.04).add(.04)));if(d.ao)c=c.mul(texture(T.ao,attribute('uv1')).r);if(d.dbl)m.side=THREE.DoubleSide}
@@ -75,15 +102,16 @@ async function loadIndoor(k,tell){if(INDOOR[k]){const h=INDOOR[k];delete INDOOR[
  group.visible=false;scene.add(group);
  // where a person can walk, as a 5 cm grid
  const G=meta.nav,b=atob(G.b),nav=new Uint8Array(G.w*G.h);for(let i=0;i<nav.length;i++)nav[MIR?i-i%G.w+G.w-1-i%G.w:i]=b.charCodeAt(i>>3)>>(7-(i&7))&1;
- const H={k,P,group,rooms,PR,lm,G,nav,items:[],gaps:[]};
+ const open=G.wall?(b=>nav.map((_,i)=>{const j=MIR?i-i%G.w+G.w-1-i%G.w:i;return b.charCodeAt(j>>3)>>(7-(j&7))&1}))(atob(G.wall)):null,H={k,P,group,rooms,PR,lm,G,nav,open,items:[],gaps:[]};
  // what the visitor chose in the design tool: furniture, paint, floor and walls taken out
  let furn=null,walls='';const shT=canvasTex(g=>{const d=g.createImageData(64,64);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const u=Math.max(0,Math.abs(x-31.5)/32*1.25-.25),v=Math.max(0,Math.abs(y-31.5)/32*1.25-.25),a=Math.max(0,1-Math.hypot(u,v)*1.6);d.data.set([255*a*a,0,0,255],(y*64+x)*4)}g.putImageData(d,0,0)},64,64,false);
  H.apply=async D=>{for(const t of new Set(D.meshes.map(m=>m.d.tex).filter(Boolean)))T[t]||(T[t]=await(TEXS[t]||(TEXS[t]=tex(`${HOME_AT}t/${t}.webp`,true))));if(!T.ao&&D.meshes.some(m=>m.d.ao)){const a=T.ao=await tex(HOME_AT+'cat/ao.webp',false);a.wrapS=a.wrapT=THREE.ClampToEdgeWrapping;a.generateMipmaps=false;a.minFilter=THREE.LinearFilter}
-  if(D.walls.join()!==walls){walls=D.walls.join();for(const m of meshes){group.remove(m);m.geometry.dispose();m.material.dispose()}const by=shapes(D.walls);meshes=Object.entries(by).map(([k,L])=>{const [m,r]=k.split('|'),d=meta.mats[m],me=new THREE.Mesh(L.length>1?mergeGeometries(L):L[0],real(d,r,m,D.walls.length>0));if(d.glass)me.renderOrder=5;me.castShadow=!d.glass;group.add(me);return me})}
+  if(D.walls.join()!==walls){walls=D.walls.join();for(const m of meshes){group.remove(m);m.geometry.dispose();m.material.dispose()}const by=shapes(D.walls);meshes=Object.entries(by).map(([k,L])=>{const [m,r]=k.split('|'),d=meta.mats[m],me=new THREE.Mesh(L.length>1?mergeGeometries(L):L[0],real(d,r,m,D.walls.length>0));me.userData={d,r,m};if(d.glass)me.renderOrder=5;me.castShadow=!d.glass;group.add(me);return me})}
   if(furn){group.remove(furn);furn.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})}furn=new THREE.Group();
-  for(const {d,r,p,n,u,u1,ix} of D.meshes){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));if(u1)g.setAttribute('uv1',new THREE.BufferAttribute(u1,2));g.setIndex(new THREE.BufferAttribute(ix,1));let m;
-   if(d.shadow){m=nearer(new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false}));m.colorNode=vec3(0);m.opacityNode=texture(shT).r.mul(.42)}else m=real(d,rooms[r]?r:'living','',false,true);const me=new THREE.Mesh(g,m);me.renderOrder=d.shadow?1:d.glass?5:0;me.castShadow=!d.shadow&&!d.glass;furn.add(me)}
-  group.add(furn);for(const r in PAINT)PAINT[r].value.set(D.paint[r]||'#f3f1ed');FLOOR.value.set(D.floor||'#ffffff');if(D.nav.length===nav.length)H.nav=D.nav;H.items=D.items;H.gaps=D.gaps;
+  for(const {d,r,p,n,u,u1,ix} of D.meshes){if(d.metal===1&&d.rough<=.03)d.mirror=1;      // a floor mirror or dressing table
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));if(u1)g.setAttribute('uv1',new THREE.BufferAttribute(u1,2));g.setIndex(new THREE.BufferAttribute(ix,1));let m;
+   if(d.shadow){m=nearer(new THREE.MeshBasicNodeMaterial({transparent:true,depthWrite:false}));m.colorNode=vec3(0);m.opacityNode=texture(shT).r.mul(.42)}else m=real(d,rooms[r]?r:'living','',false,true);const me=new THREE.Mesh(g,m);me.userData={d};me.renderOrder=d.shadow?1:d.glass?5:0;me.castShadow=!d.shadow&&!d.glass;furn.add(me)}
+  group.add(furn);H.panes=null;H.cut=D.walls.length>0;for(const r in PAINT)PAINT[r].value.set(D.paint[r]||'#f3f1ed');FLOOR.value.set(D.floor||'#ffffff');if(D.nav.length===nav.length)H.nav=D.nav;H.items=D.items;H.gaps=D.gaps;
   if(inside&&inside.H===H){lightHome();redraw();drawHomeMap(H);const q=routeIn(H,inside.x,inside.z,inside.x,inside.z);if(q)[inside.x,inside.z]=q[0]}};
  try{const D=await designs('get',k);if(D)await H.apply(D)}catch(e){console.warn(e)}
  return INDOOR[k]=H}

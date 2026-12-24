@@ -177,7 +177,7 @@ if(TOP){pipe=new THREE.RenderPipeline(renderer);const main=pass(scene,camera,{sa
   const lit=pass(scene,camera,{samples:4});const soft=denoise(gt.getTextureNode(),{depth:pre.getTextureNode('depth'),normal:pre.getTextureNode(),camera});lit.contextNode=builtinAOContext(soft.getTextureNode().sample(screenUV).r);outAO=grade(lit)}}
 function setTier(t){tier=Math.min(TOP,t);if(pipe&&tier){pipe.outputNode=tier===2&&!inside?outAO:outPlain;pipe.needsUpdate=true}for(const b of qBox.children)b.setAttribute('aria-pressed',(b.dataset.q==='fast')===(tier===0))}
 let mirrorOn=false;
-const draw=()=>{if(mirrorOn)drawMirror([lawnGrass,plane,lawn]);if(tier)pipe.render();else renderer.render(scene,camera)};
+const draw=()=>{if(mirrorOn)drawMirror([lawnGrass,plane,lawn]);homeMirror();if(tier)pipe.render();else renderer.render(scene,camera)};
 const qBox=document.getElementById('quality');document.getElementById('engine').textContent=GPU?'Drawn with WebGPU.':'Drawn with WebGL 2, '+(wantGL?'as chosen.':'because WebGPU is not available in this browser.');document.getElementById('qWrap').hidden=!TOP;
 if(navigator.gpu){const b=document.getElementById('swap');b.hidden=false;b.textContent=wantGL?'Use WebGPU':'Picture looks wrong? Use WebGL 2';b.onclick=()=>{store('aot-gl',wantGL?'0':'1');if(location.hash)location.hash='';location.reload()}}
 qBox.onclick=e=>{const q=e.target.dataset.q;if(!q)return;try{localStorage.setItem('aot-q',q)}catch(_){}forced=true;setTier(q==='fast'?0:TOP)};let forced=false;setTier(tier);
