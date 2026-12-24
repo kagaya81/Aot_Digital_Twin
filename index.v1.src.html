@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurelle of Tampines 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise, like a sales-gallery model with a surveyor's legend
+   IDEA: the physical scale model on its plinth, with a printed map legend beside it
+   PICTURE: the full estate in 3D, built on the developer's site plan
+   COLOUR and TYPE: plan greens, bronze accent from the Aurelle wordmark; Marcellus + Overpass
+   LAYOUT: model full bleed, legend panel docked left (bottom sheet on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#eef2e6,#0f1712);--panel:light-dark(#fffdf8,#18221b);--ink:light-dark(#1d2620,#e9eee6);--mute:light-dark(#5d6a60,#a3b0a6);--line:light-dark(#dfe3d8,#2c3a30);--gold:#9a7440;--zip:#f2a20c;--door:#f07fb4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Overpass,system-ui,sans-serif}
+#view{position:fixed;inset:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#panel{position:fixed;top:12px;left:12px;bottom:12px;width:320px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0002;display:flex;flex-direction:column;overflow:hidden;z-index:2}
+#panel header{padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+h1{font:400 30px/1.05 Marcellus,serif;margin:0;color:var(--gold);letter-spacing:.01em}
+.sub{color:var(--mute);font-size:13px;margin:4px 0 0}
+#scroll{overflow-y:auto;padding:6px 18px 18px;flex:1}
+h2{font:800 13px/1.2 Overpass,sans-serif;margin:16px 0 8px;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button,select,input[type=text]{font:inherit;font-size:14px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:9px;min-height:40px;padding:6px 11px;cursor:pointer}
+input[type=text]{font-size:16px;cursor:text;flex:1;width:100%}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}
+label.r{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--gold);min-height:32px}
+.key{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;align-items:center;margin-top:8px}
+.sw{width:16px;height:16px;border-radius:4px;border:1px solid #0002}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #b3261e}
+#info{margin-top:6px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:14px;min-height:64px}
+#info b{font-weight:800}
+#info .big{font:400 24px/1.1 Marcellus,serif;color:var(--gold)}
+.note{font-size:12.5px;color:var(--mute);margin-top:14px}
+#toggle{display:none}
+#tip{position:fixed;pointer-events:none;background:#1d2620e6;color:#fff;font-size:13px;padding:4px 8px;border-radius:6px;z-index:3;display:none;white-space:nowrap}
+#compass{position:fixed;right:16px;top:16px;width:54px;height:54px;border-radius:50%;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;z-index:2;font:800 13px Overpass}
+#compass i{position:absolute;inset:6px;display:block}
+#compass i::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);border:6px solid transparent;border-bottom:16px solid #b3261e;border-top:0}
+#info .nz{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.nzbar{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#7cc47a,#f2c84b 60%,#e2553f);margin:8px 0 6px}
+.nzbar i{position:absolute;top:-4px;height:18px;width:4px;background:var(--ink);border-radius:2px;margin-left:-2px}
+.nzbar s{position:absolute;top:-3px;height:16px;width:0;border-left:2px dashed var(--ink);opacity:.6}
+.nzrow{display:flex;justify-content:space-between;gap:10px;font-size:14px}.nzrow b{white-space:nowrap}
+.key[hidden]{display:none}
+#disc{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#0008;padding:16px}
+#disc[hidden]{display:none}
+#disc .dbox{background:var(--panel);color:var(--ink);max-width:560px;max-height:88vh;overflow-y:auto;border-radius:14px;padding:22px 24px;box-shadow:0 20px 50px #0005;font-size:15px}
+#disc h2{font:400 26px/1.15 Marcellus,serif;color:var(--gold);margin:0 0 10px}
+#disc ul{padding-left:20px;margin:10px 0}#disc li{margin:6px 0}
+#discOk{background:var(--gold);border-color:var(--gold);color:#fff;margin-top:6px}
+.sub a,.note a{color:var(--gold)}
+.zipseg{margin-top:6px}.zipseg button{min-height:36px;padding:4px 10px;font-size:13px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:400 22px Marcellus,serif;color:var(--gold);z-index:1}
+@media(max-width:700px){
+ #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:46vh;border-radius:14px 14px 0 0;transition:max-height .25s}
+ #panel.min{max-height:64px}
+ #panel header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px}
+ h1{font-size:22px}.sub{display:none}
+ #toggle{display:block}
+ #compass{top:10px;right:10px}
+}
+@media(prefers-reduced-motion:reduce){#panel{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loading">Building the model…</div>
+<div id="disc" role="dialog" aria-modal="true" aria-labelledby="discT">
+ <div class="dbox">
+  <h2 id="discT">Before you use this model</h2>
+  <p>This is an <b>unofficial, independent</b> model made for personal reference. It is not produced, checked or endorsed by Sim Lian Group, HDB or anyone involved in Aurelle of Tampines.</p>
+  <ul>
+   <li><b>Approximate building geometry.</b> Blocks, balconies and facilities were traced from the published site plan, floor plans and 360° tour of the sales-gallery model. Sizes may be off by about a metre; storey heights, facades and facility shapes are assumed. Some balcony orientations were set by hand and may still be wrong.</li>
+   <li><b>Noise levels are estimates, not measurements.</b> They come from a simplified road-traffic noise calculation (CRTN method with single reflections) using <i>assumed</i> traffic volumes on the TPE and Tampines St 62. Expect at least ±3 dB, more for well-screened balconies. Tenet, the substation and the HDB blocks across Tampines St 62 are included as simplified blocks (HDB heights estimated from storey counts); other roads, the bus interchange itself and noise from within the estate are not.</li>
+   <li><b>The TPE is taken as about 4 m above the estate</b>, estimated from a site photo, not surveyed.</li>
+   <li><b>Neighbour and road positions</b> come from OpenStreetMap (© OpenStreetMap contributors) and may be off by a few metres.</li>
+   <li><b>Zip blind reductions</b> (2 dB mesh, 5 dB solid) are typical values, not tested figures for the installed product.</li>
+   <li><b>Sun, views and distances</b> are indicative only.</li>
+  </ul>
+  <p><b>Do not rely on this for buying, selling or legal decisions.</b> Check the developer's official plans, brochure and the project's Noise Impact Assessment, and visit the site.</p>
+  <button id="discOk">I understand</button>
+ </div>
+</div>
+<div id="view"></div>
+<div id="compass" title="North"><i id="needle"></i></div>
+<div id="tip"></div>
+<aside id="panel">
+ <header>
+  <div><h1>Aurelle of Tampines</h1><p class="sub"><b>Unofficial</b> 3D model from public marketing materials · 14 blocks × 14 storeys · 760 units · <a href="#" id="discLink">Disclaimer</a></p></div>
+  <button id="toggle" aria-expanded="true">Hide</button>
+ </header>
+ <div id="scroll">
+  <h2>Find a unit</h2>
+  <form class="row" id="find"><input type="text" id="q" placeholder="e.g. 08-45 or 45" autocomplete="off" aria-label="Unit or stack number"><button type="submit">Go</button></form>
+  <div id="info">Click any stack, or type a unit number such as <b>08-45</b> (floor 08, stack 45).</div>
+
+  <h2>Colour the blocks by</h2>
+  <div class="seg" id="mode">
+   <button data-m="facade" aria-pressed="true">Facade</button>
+   <button data-m="plan" aria-pressed="false">Plan colours</button>
+   <button data-m="safety" aria-pressed="false">Safety features</button>
+   <button data-m="noise" aria-pressed="false">Traffic noise</button>
+  </div>
+  <div class="key" id="keyNoise" hidden>
+   <span class="sw" style="background:#d9443a"></span><span>67 dBA and above (guideline)</span>
+   <span class="sw" style="background:#f29a3c"></span><span>63–67 dBA</span>
+   <span class="sw" style="background:#f2d14b"></span><span>60–63 dBA</span>
+   <span class="sw" style="background:#a8cf6a"></span><span>55–60 dBA</span>
+   <span class="sw" style="background:#5aa469"></span><span>Below 55 dBA</span>
+   <span></span><span><b style="font-size:13px">Zip blinds</b> <span style="color:var(--mute);font-size:12.5px">(applied to every balcony)</span><span id="zipLegend"></span></span>
+   <span></span><span id="noiseSum" style="color:var(--mute)"></span>
+  </div>
+  <div class="key" id="keySafety" hidden>
+   <span class="sw" style="background:var(--zip)"></span><span>Door limiters + zip blinds</span>
+   <span class="sw" style="background:var(--door)"></span><span>Door limiters</span>
+   <span class="sw" style="background:#e6e6e0"></span><span>All bedroom windows have window limiters</span>
+  </div>
+
+  <h2>Go to a viewpoint</h2>
+  <div class="seg" id="views"></div>
+
+  <h2>Go to a facility</h2>
+  <select id="facGo" style="width:100%" aria-label="Go to a facility"><option value="">Choose a facility…</option></select>
+  <h2>Sun and shadows</h2>
+  <label class="r" for="hour"><span>Time</span><span id="hourOut">4:00 pm</span></label>
+  <input type="range" id="hour" min="7" max="19" step="0.25" value="16">
+  <div class="row" style="margin-top:6px"><label for="season" style="font-size:13px;color:var(--mute)">Date</label>
+   <select id="season" style="flex:1"><option value="-20.7">Late November (now)</option><option value="-23.44">21 December</option><option value="0">March / September</option><option value="23.44">21 June</option></select></div>
+
+  <h2>Cut the model</h2>
+  <label class="r" for="floors"><span>Show storeys up to</span><span id="floorsOut">14</span></label>
+  <input type="range" id="floors" min="1" max="14" step="1" value="14">
+  <div class="row" style="margin-top:8px;flex-wrap:wrap"><button id="labels" aria-pressed="true">Block labels</button><button id="flabels" aria-pressed="false">Facility labels</button><button id="spin" aria-pressed="false">Auto-rotate</button></div>
+
+  <p class="note"><b>Unofficial model — estimates only.</b> Not affiliated with or endorsed by the developer or HDB. Not for purchase decisions. <a href="#" id="discLink2">Read the full disclaimer</a>.</p>
+  <p class="note">Built on the developer's site plan, with blocks traced from it and 3.25&nbsp;m storeys assumed. Footprints and heights are approximate. Sun angles are computed for Singapore (1.35°N). Facilities placed from the site plan and named from the developer's list; their forms are simplified. Neighbours: Tenet EC (15 storeys), the Tampines 230kV substation and the HDB blocks, car park and nursing home across Tampines St 62, and the TPE's two carriageways, from OpenStreetMap (© OpenStreetMap contributors); Tenet blocks are simplified to their outer outlines and substation heights are assumed (10–12 m). Noise: CRTN method along both curved TPE carriageways (on an embankment about 4 m above the estate, estimated from a site photo) and Tampines St 62, screening and first-order reflections by Aurelle, Tenet, the substation and the HDB blocks, with assumed flows (TPE: peak 6,000, daytime 4,000, night 1,200 vehicles per hour, 10–12% heavy; Tampines St 62: 600, 400 and 100 per hour at 45–50 km/h, 10–12% heavy), screening by the modelled blocks; ignores other roads and reflections. Plan colours repeat the plan's fills; the plan does not say which unit type each colour means.</p>
+ </div>
+</aside>
+
+<script>
+// Road-traffic noise at a balcony from the TPE, after the UK CRTN method (DoT 1988):
+// basic level from flow, speed and heavy-vehicle share for each road (the TPE and Tampines St 62); each carriageway is its own source line
+// (3.5 m in from its nearside kerb), followed along its real curve in short segments, each with its
+// own distance and angle of view; screening by every building (path difference over the roof, CRTN
+// barrier curve); the balcony's own facade, side wall and glass balustrade; ground absorption; facade
+// correction; plus first-order reflections off every other facade (image-source method, screening on both legs).
+// Plan coordinates are site-plan pixels (S metres per pixel); heights in metres.
+var NOISE=(function(){
+ const S=0.154, BLDG_H=14*3.25+1.2, SRC_H=0.5, REFL_LOSS=1.0, MIN_FACADE=2, CW_HALF=5.75, SRC_IN=3.5;
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],len=a=>Math.hypot(a[0],a[1]);
+ function segX(p,r,q,s){ // intersection of p+t r and q+u s, returns t or null
+  const rxs=r[0]*s[1]-r[1]*s[0];if(Math.abs(rxs)<1e-9)return null;
+  const qp=sub(q,p),t=(qp[0]*s[1]-qp[1]*s[0])/rxs,u=(qp[0]*r[1]-qp[1]*r[0])/rxs;
+  return(t>=0&&t<=1&&u>=0&&u<=1)?t:null}
+ function barrier(delta){ // CRTN Chart 9 screening correction (dB, negative); delta in metres
+  if(delta<=0)return 0;const x=Math.log10(Math.max(delta,1e-3));
+  if(x< -3)return -5;
+  const A=-15.4-8.26*x-2.787*x*x-0.831*x**3-0.198*x**4+0.1539*x**5+0.12248*x**6+0.02175*x**7;
+  return Math.max(A,-20)}  // capped at 20 dB to allow for flanking round the ends of blocks
+ function basic(q,V,p){ // L10(1h) at 10 m: flow q veh/h, mean speed V km/h, p % heavy vehicles
+  return 42.2+10*Math.log10(q)+33*Math.log10(V+40+500/V)+10*Math.log10(1+5*p/V)-68.8}
+ // carriageways as short segments, finer near the estate (about 0.5 degrees each seen from the site)
+ let SEGS=[],ROADS=[];const SITE=[700,800];
+ function setRoads(roads){ROADS=roads;SEGS=[];
+  roads.forEach((r,ri)=>{const P=r.pts,kind=r.kind||'tpe',hw=r.hw||CW_HALF,z=r.z||0;
+   for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],d=sub(b,a),L=len(d);let u=0;
+    while(u<L){const m=[a[0]+d[0]*u/L,a[1]+d[1]*u/L],dist=len(sub(m,SITE))*S,step=Math.max(4,Math.min(40,dist*0.009))/S,v=Math.min(L,u+step);
+     SEGS.push({ri,kind,hw,z,a:[a[0]+d[0]*u/L,a[1]+d[1]*u/L],b:[a[0]+d[0]*v/L,a[1]+d[1]*v/L],n:[-d[1]/L,d[0]/L]});u=v}}})}
+ // a segment's source line seen from point Q: shifted 3.5 m in from the nearside kerb, i.e. (half width - 3.5 m) towards Q
+ function srcSeg(sg,Q){const mid=[(sg.a[0]+sg.b[0])/2,(sg.a[1]+sg.b[1])/2],sgn=dot(sub(Q,mid),sg.n)>0?1:-1,o=Math.max(0,sg.hw-SRC_IN)/S*sgn;
+  return [[sg.a[0]+sg.n[0]*o,sg.a[1]+sg.n[1]*o],[sg.b[0]+sg.n[0]*o,sg.b[1]+sg.n[1]*o]]}
+ function view(Q,a,b,h){ // angle of view (rad), perpendicular plan distance (m) and slant distance to the segment's line
+  const va=sub(a,Q),vb=sub(b,Q);let th=Math.abs(Math.atan2(va[0]*vb[1]-va[1]*vb[0],dot(va,vb)));
+  const d=sub(b,a),Ld=len(d),dperp=Math.abs(d[0]*va[1]-d[1]*va[0])/Ld*S;return {th,dperp,dp:Math.hypot(dperp,h)}}
+ function ground(dperp,hr,zs){const Hm=(hr+zs)/2,I=0.5,d=Math.max(1,dperp);
+  if(Hm>=(d+5)/3)return 0;return Hm<0.75?5.2*I*Math.log10(3/d):5.2*I*Math.log10((6*Hm-1.5)/d)}
+ // worst path difference (m) over the obstacles crossed by the leg p0(z0) -> p1(z1); skip only edge (skipK,skipI)
+ function legDelta(p0,z0,p1,z1,obstacles,skipK,skipI,hit){
+  const r=sub(p1,p0),l=len(r)*S;let worst=0,first=2;
+  for(let k=0;k<obstacles.length;k++){const o=obstacles[k],P=o.poly;
+   if(o.bb&&(Math.max(p0[0],p1[0])<o.bb[0]||Math.min(p0[0],p1[0])>o.bb[2]||Math.max(p0[1],p1[1])<o.bb[1]||Math.min(p0[1],p1[1])>o.bb[3]))continue;
+   for(let i=0;i<P.length;i++){if(k===skipK&&i===skipI)continue;
+    const a=P[i],b=P[(i+1)%P.length],t=segX(p0,r,a,sub(b,a));if(t===null||t*l<0.3||(1-t)*l<0.3)continue;
+    const x=t*l,z=z0+(z1-z0)*t;if(z<o.h){const d=Math.hypot(x,o.h-z0)+Math.hypot(l-x,o.h-z1)-Math.hypot(l,z0-z1);if(d>worst)worst=d;if(t<first)first=t}}}
+  if(hit)hit.t=first<2?first:null;return worst}
+ function prep(obstacles){const E=[];
+  obstacles.forEach((o,k)=>{const P=o.poly;let A=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+   for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];A+=a[0]*b[1]-b[0]*a[1];x0=Math.min(x0,a[0]);y0=Math.min(y0,a[1]);x1=Math.max(x1,a[0]);y1=Math.max(y1,a[1])}
+   o.bb=[x0,y0,x1,y1];
+   for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],d=sub(b,a),L=len(d);if(L*S<MIN_FACADE)continue;
+    const n=A>0?[d[1]/L,-d[0]/L]:[-d[1]/L,d[0]/L];E.push({a,b,d,n,h:o.h,k,i,id:o.id})}});return E}
+ let cache=null;
+ // R: receiver [x,y] px; hr: receiver height m; front:[a,b] open edge of the balcony; wall:[a,b]|null solid side
+ // slab: balcony floor height m; obstacles: [{poly,h,id}]; traffic {q,V,p} (total, split evenly between carriageways); opt {self:id, reflect:bool}
+ function at(R,hr,front,wall,slab,obstacles,traffic,opt={}){
+  const TR=traffic.q!==undefined?{tpe:traffic}:traffic, LB={};   // traffic per road kind; each carriageway or one-way piece carries half the two-way flow
+  for(const k in TR)LB[k]=basic(TR[k].q/2,TR[k].V,TR[k].p);
+  const K={};for(const k in LB)K[k]={E:0,Er:0,dmin:1e9};
+  const fdir=sub(front[1],front[0]), fmid=[(front[0][0]+front[1][0])/2,(front[0][1]+front[1][1])/2];
+  let fn=[fdir[1],-fdir[0]];if(dot(fn,sub(fmid,R))<0)fn=[-fn[0],-fn[1]];fn=[fn[0]/len(fn),fn[1]/len(fn)];
+  function local(Q,L,zs){const h=hr-zs;const ray=sub(Q,R),rl=len(ray),rdir=[ray[0]/rl,ray[1]/rl];
+   if(dot(rdir,fn)<=0.02)return {A:-99,why:'behind'};
+   let A=0,why='open';const far=[R[0]+rdir[0]*L/S,R[1]+rdir[1]*L/S],fr=sub(far,R);
+   const tf=segX(R,fr,front[0],fdir);
+   if(tf!==null){const x=tf*L,z=hr-h*(x/L),top=slab+1.1;
+    if(z<top){const dl=Math.hypot(x,top-hr)+Math.hypot(L-x,top-zs)-Math.hypot(L,h);A=Math.max(barrier(dl),-8);why='balustrade'}}
+   if(wall){const tw=segX(R,fr,wall[0],sub(wall[1],wall[0]));
+    if(tw!==null){const e=wall[0],dl=(len(sub(e,R))+len(sub(far,e))-len(fr))*S;const Aw=barrier(dl);if(Aw<A){A=Aw;why='side wall'}}}
+   return {A,why}}
+  // road on an embankment: its top edge (2.5 m beyond the nearside kerb) can screen low receivers
+  function crest(sg,zs,L,dperp){if(!sg.z)return 0;const xc=(SRC_IN+2.5)*L/Math.max(dperp,1),zl=zs+(hr-zs)*xc/L;if(zl>=sg.z||xc>=L)return 0;
+   return Math.hypot(xc,sg.z-zs)+Math.hypot(L-xc,hr-sg.z)-Math.hypot(L,hr-zs)}
+  if(!cache||cache.obs!==obstacles)cache={obs:obstacles,F:prep(obstacles)};
+  let E=0,Er=0;const rays=[],refl=[];
+  // ---- direct paths, segment by segment
+  for(const sg of SEGS){if(!K[sg.kind])continue;const Lb=LB[sg.kind],kk=K[sg.kind];const zs=sg.z+SRC_H,h=hr-zs,[a,b]=srcSeg(sg,R),Sx=[(a[0]+b[0])/2,(a[1]+b[1])/2],v=view(R,a,b,h);
+   {const d=sub(sg.b,sg.a),u=Math.max(0,Math.min(1,dot(sub(R,sg.a),d)/dot(d,d))),dc=len(sub([sg.a[0]+d[0]*u,sg.a[1]+d[1]*u],R))*S;if(dc<kk.dmin)kk.dmin=dc}
+   const L=len(sub(Sx,R))*S;let {A,why}=local(Sx,L,zs);if(A<=-99){rays.push({S:Sx,A:-99,why});continue}
+   const ce=crest(sg,zs,L,v.dperp);if(ce>0){const Ac=barrier(ce);if(Ac<A){A=Ac;why='embankment'}}
+   const hit={},dl=legDelta(R,hr,Sx,zs,obstacles,-1,-1,hit);if(dl>0){const Ab=barrier(dl);if(Ab<A){A=Ab;why='blocks'}}
+   const Lseg=Lb+10*Math.log10(v.th/Math.PI)-10*Math.log10(v.dp/13.5)+(A<0?A:ground(v.dperp,hr,zs))+2.5;   // +2.5 dB facade correction
+   E+=10**(Lseg/10);kk.E+=10**(Lseg/10);rays.push({kind:sg.kind,S:Sx,A,why,stop:why==='blocks'&&hit.t!==null?[R[0]+(Sx[0]-R[0])*hit.t,R[1]+(Sx[1]-R[1])*hit.t]:null});
+  }
+  // ---- first-order reflections off other facades
+  if(opt.reflect!==false){
+   for(const f of cache.F){
+    if(opt.self!==undefined&&f.id===opt.self)continue;                    // own building (already in the +2.5 dB facade term)
+    const dR=dot(sub(R,f.a),f.n);if(dR*S<3)continue;
+    const mid=[(f.a[0]+f.b[0])/2,(f.a[1]+f.b[1])/2];if(len(sub(mid,R))*S>320)continue;
+    const Ri=[R[0]-2*dR*f.n[0],R[1]-2*dR*f.n[1]];
+    for(const sg of SEGS){if(!K[sg.kind])continue;const Lb=LB[sg.kind],zs=sg.z+SRC_H,h=hr-zs;
+     // quick reject: segment must be in front of the facade
+     if(dot(sub(sg.a,f.a),f.n)<=0&&dot(sub(sg.b,f.a),f.n)<=0)continue;
+     const [a,b]=srcSeg(sg,Ri),Sx=[(a[0]+b[0])/2,(a[1]+b[1])/2],ray=sub(Sx,Ri),tp=segX(Ri,ray,f.a,f.d);if(tp===null)continue;
+     const P=[Ri[0]+ray[0]*tp,Ri[1]+ray[1]*tp],L=len(ray)*S,zP=hr-h*tp;if(zP>f.h-0.3)continue;
+     let {A}=local(P,L,zs);if(A<=-99)continue;
+     const d1=legDelta(R,hr,P,zP,obstacles,f.k,f.i),d2=legDelta(P,zP,Sx,zs,obstacles,f.k,f.i),dl=Math.max(d1,d2);
+     if(dl>0){const Ab=barrier(dl);if(Ab<A)A=Ab}
+     const v=view(Ri,a,b,h),ce=crest(sg,zs,L,v.dperp);if(ce>0){const Ac=barrier(ce);if(Ac<A)A=Ac}
+     const Lseg=Lb+10*Math.log10(v.th/Math.PI)-10*Math.log10(v.dp/13.5)+(A<0?A:ground(v.dperp,hr,zs))+2.5-REFL_LOSS;
+     Er+=10**(Lseg/10);K[sg.kind].Er+=10**(Lseg/10);if(A>-12)refl.push({kind:sg.kind,S:Sx,P,A,zP});
+    }
+   }
+  }
+  const Ld=10*Math.log10(E)-3, Lr=Er>0?10*Math.log10(Er)-3:-Infinity, Leq=10*Math.log10(E+Er)-3;
+  const by={};for(const k in K)by[k]={E:K[k].E+K[k].Er,Leq:10*Math.log10(K[k].E+K[k].Er+1e-30)-3,Ldirect:10*Math.log10(K[k].E+1e-30)-3};
+  const dT=K.tpe?K.tpe.dmin:NaN,dS=K.st62?K.st62.dmin:NaN;
+  return {L10:Leq+3,Leq,Ldirect:Ld,Lreflect:Lr,dEdge:dT-CW_HALF,dSt62:dS-3.5,by,LB,rays,refl}
+ }
+ return {at,basic,setRoads,S,BLDG_H,get ROADS(){return ROADS}};
+})();
+if(typeof module!=='undefined')module.exports=NOISE;
+
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const GROUND='__GROUND__';
+const S=0.154, W=1500, H=1458, STOREY=3.25, ANG=22*Math.PI/180;
+const P=(x,y)=>new THREE.Vector3(x*S-W*S/2,0,y*S-H*S/2);
+const BLOCKS=[
+ [41,[985,1200],{'01':[1040,1197],'02':[980,1256],'03':[925,1196],'04':[1006,1130]}],
+ [43,[1139,1073],{'05':[1194,1069],'06':[1131,1129],'07':[1081,1072],'08':[1163,1005]}],
+ [45,[1068,816],{'09':[1120,830],'10':[1033,882],'11':[1018,818],'12':[1083,768]}],
+ [47,[912,913],{'13':[962,925],'14':[878,982],'15':[845,902],'16':[927,862]}],
+ [49,[712,1010],{'17':[782,1022],'18':[678,1057],'19':[662,991],'20':[743,958]}],
+ [51,[540,1068],{'21':[590,1088],'22':[495,1123],'23':[482,1054],'24':[565,1025]}],
+ [53,[350,1135],{'25':[415,1148],'26':[325,1182],'27':[300,1123],'28':[385,1086]}],
+ [55,[216,922],{'29':[272,940],'30':[190,973],'31':[168,905],'32':[262,868]}],
+ [57,[385,866],{'33':[440,884],'34':[355,912],'35':[335,846],'36':[425,830]}],
+ [59,[566,800],{'37':[612,821],'38':[546,848],'39':[510,783],'40':[590,750]}],
+ [61,[742,722],{'41':[798,733],'42':[708,785],'43':[692,718],'44':[762,670]}],
+ [63,[895,632],{'45':[952,642],'46':[858,698],'47':[848,632],'48':[918,582]}],
+ [65,[448,568],{'49':[500,595],'50':[405,628],'51':[395,553],'52':[480,525]}],
+ [67,[262,660],{'53':[327,652],'54':[233,686],'55':[205,622],'56':[295,588]}]];
+const ZIP=new Set('52 51 56 55 49 43 44 47 48 45 12 11 09 10 16 15 13'.split(' '));
+const DOOR=new Set('40 39 41 46 14 08 05'.split(' '));
+const PLANC={salmon:'02 03 06 07 49 54',pink:'04 08 10 14 15 17 20 22 25 50 53',orange:'27 30',dgreen:'11 23 32 36 39 42 43 46 47',cream:'09 12 13 16 34 35 37 40 41 44 45 48'};
+const PCOL={salmon:0xe8836e,pink:0xf6c9c3,orange:0xf6a04c,dgreen:0xa9c66b,cream:0xf6f3c4,lgreen:0xd5e4a2};
+const planColour=s=>{for(const k in PLANC)if(PLANC[k].split(' ').includes(s))return PCOL[k];return PCOL.lgreen};
+const VIEWS=[
+ ['Aerial',[1900,2350,360],[1050,950,0]],
+ ['Main entrance',[615,1600,12],[612,1150,12]],
+ ['Drop-off',[700,1300,2.5],[615,1160,6]],
+ ['50 m lap pool',[150,1085,2.5],[500,945,4]],
+ ['Water garden',[690,890,1.8],[1000,760,10]],
+ ['Tennis court',[905,120,26],[790,250,0]],
+ ['From the TPE',[1490,40,24],[1050,560,10]],
+ ['From the HDB side',[120,2900,190],[700,1300,0]],
+ ['Plan view',[740,800,330],[740,780,0]]];
+
+const view=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.outputColorSpace=THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xcfe3ee);scene.fog=new THREE.Fog(0xcfe3ee,420,1100);
+const camera=new THREE.PerspectiveCamera(45,1,0.25,2500);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=3;controls.maxDistance=900;
+
+// ground: the plan itself, on a wider lawn
+const tex=new THREE.TextureLoader().load(GROUND,()=>document.getElementById('loading').remove());
+tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+const plane=new THREE.Mesh(new THREE.PlaneGeometry(W*S,H*S),new THREE.MeshStandardMaterial({map:tex,roughness:1,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));
+plane.rotation.x=-Math.PI/2;plane.receiveShadow=true;scene.add(plane);
+const lawn=new THREE.Mesh(new THREE.CircleGeometry(1400,64),new THREE.MeshStandardMaterial({color:0xadc58a,roughness:1}));
+lawn.rotation.x=-Math.PI/2;lawn.position.y=-0.4;lawn.receiveShadow=true;scene.add(lawn);
+
+scene.add(new THREE.HemisphereLight(0xeaf4ff,0x6f7d55,0.9));
+const sun=new THREE.DirectionalLight(0xfff3df,2.4);sun.castShadow=true;
+sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-300,right:300,top:300,bottom:-300,near:10,far:1200});
+sun.shadow.bias=-0.0004;scene.add(sun,sun.target);
+
+// ---- geometry traced from the site plan ----
+const F={"stacks":{"01":{"poly":[[1046.3,1174.8],[1033.2,1160.8],[997.9,1193.7],[1030.2,1228.3],[1049.4,1210.3],[1056.8,1218.2],[1089.9,1187.3],[1063.4,1158.9]],"balc":[[1037.5,1236.2],[1056.5,1218.4],[1049.4,1210.8],[1030.4,1228.5]],"block":41},"02":{"poly":[[978.5,1230.1],[964.7,1215.3],[947.5,1231.3],[958.1,1242.6],[924.5,1273.9],[955.8,1307.4],[998.3,1267.8],[990.9,1259.9],[1010.1,1242.0],[989.5,1219.8]],"balc":[[1017.5,1249.9],[998.5,1267.6],[991.3,1259.9],[1010.3,1242.2]],"block":41},"03":{"poly":[[874.8,1214.9],[905.5,1247.8],[934.5,1220.7],[945.4,1232.3],[967.4,1211.8],[955.2,1198.8],[965.3,1189.4],[943.3,1165.8],[924.1,1183.7],[916.7,1175.8]],"balc":[[935.9,1157.9],[916.9,1175.6],[924.1,1183.3],[943.1,1165.6]],"block":41},"04":{"poly":[[986.8,1120.6],[994.2,1128.5],[975.0,1146.4],[1006.4,1180.1],[1033.0,1155.3],[1025.4,1147.1],[1052.0,1122.3],[1020.9,1088.9]],"balc":[[967.6,1138.5],[986.6,1120.8],[993.8,1128.5],[974.8,1146.2]],"block":41},"05":{"poly":[[1166.7,1059.8],[1172.5,1066.2],[1160.4,1077.1],[1180.8,1099.7],[1200.3,1082.1],[1207.5,1090.2],[1238.1,1062.6],[1204.7,1025.5]],"balc":[[1188.0,1107.8],[1207.3,1090.4],[1200.3,1082.6],[1181.0,1100.0]],"block":43},"06":{"poly":[[1130.7,1102.1],[1119.1,1089.2],[1100.5,1105.9],[1109.2,1115.6],[1075.9,1145.6],[1108.0,1181.3],[1151.5,1142.2],[1144.3,1134.2],[1163.8,1116.6],[1141.8,1092.1]],"balc":[[1171.0,1124.6],[1151.7,1142.0],[1144.7,1134.2],[1164.0,1116.8]],"block":43},"07":{"poly":[[1027.4,1085.9],[1057.6,1119.3],[1087.6,1092.3],[1099.6,1105.7],[1119.5,1087.8],[1109.3,1076.5],[1121.3,1065.7],[1096.5,1038.2],[1076.9,1055.8],[1069.7,1047.8]],"balc":[[1089.3,1030.2],[1069.9,1047.6],[1077.0,1055.4],[1096.3,1038.0]],"block":43},"08":{"poly":[[1140.2,993.2],[1147.4,1001.2],[1127.9,1018.8],[1158.4,1052.6],[1190.0,1024.2],[1183.0,1016.4],[1204.8,996.7],[1174.1,962.6]],"balc":[[1120.7,1010.8],[1140.0,993.4],[1147.0,1001.2],[1127.7,1018.6]],"block":43},"09":{"poly":[[1115.9,805.3],[1108.8,793.0],[1085.0,806.8],[1095.2,824.5],[1083.4,831.3],[1097.8,856.2],[1120.6,843.0],[1126.0,852.4],[1164.2,830.3],[1141.3,790.7]],"balc":[[1103.2,865.5],[1125.7,852.5],[1120.5,843.5],[1097.9,856.5]],"block":45},"10":{"poly":[[1012.5,853.7],[1017.7,862.7],[988.2,879.7],[1011.3,919.8],[1051.8,896.5],[1046.4,887.1],[1069.2,873.9],[1046.3,834.2]],"balc":[[1074.6,883.3],[1052.1,896.3],[1046.8,887.2],[1069.4,874.2]],"block":45},"11":{"poly":[[964.7,808.5],[991.0,854.2],[1049.7,820.3],[1028.7,784.0],[1005.9,797.1],[1000.5,787.8]],"balc":[[1023.3,774.6],[1000.8,787.6],[1006.0,796.7],[1028.5,783.7]],"block":45},"12":{"poly":[[1067.0,751.2],[1072.4,760.6],[1049.7,773.7],[1064.8,799.9],[1079.2,791.6],[1086.4,804.0],[1108.6,791.2],[1102.9,781.3],[1125.8,768.1],[1103.8,730.0]],"balc":[[1044.3,764.4],[1066.8,751.4],[1072.0,760.5],[1049.5,773.5]],"block":45},"13":{"poly":[[959.8,901.1],[952.7,889.2],[929.8,903.0],[938.8,917.9],[928.8,923.9],[943.1,947.8],[965.7,934.2],[971.2,943.5],[1006.0,922.6],[984.2,886.4]],"balc":[[948.7,957.0],[971.0,943.6],[965.6,934.6],[943.3,948.0]],"block":47},"14":{"poly":[[861.9,946.4],[868.0,956.6],[822.5,983.9],[845.9,1022.8],[896.1,992.7],[890.5,983.4],[913.0,969.8],[889.1,930.0]],"balc":[[918.6,979.1],[896.3,992.5],[890.9,983.5],[913.2,970.1]],"block":47},"15":{"poly":[[795.21,905.81],[838.47,879.82],[842.39,886.35],[869.32,870.17],[889.13,903.14],[857.3,922.26],[859.07,925.2],[836.22,938.93],[834.45,935.99],[818.95,945.31]],"balc":[[862.95,859.56],[836.01,875.74],[842.39,886.35],[869.32,870.17]],"block":47,"bump":[[857.3,922.26],[883.42,906.57],[890.58,918.49],[864.46,934.18]],"type":"D3F","sideWall":1,"ledges":[[[794.38,904.42],[837.63,878.43]]]},"16":{"poly":[[911.7,844.7],[917.3,854.0],[894.7,867.5],[910.5,893.8],[922.3,886.7],[930.8,900.8],[953.7,887.1],[946.8,875.6],[972.8,860.0],[949.8,821.8]],"balc":[[889.1,858.3],[911.4,844.9],[916.8,853.9],[894.6,867.3]],"block":47},"17":{"poly":[[768.1,1004.7],[765.5,995.5],[726.8,1006.6],[733.3,1029.2],[742.9,1026.5],[748.9,1047.5],[774.2,1040.3],[777.2,1050.7],[818.0,1039.0],[805.1,994.1]],"balc":[[751.9,1057.9],[776.9,1050.8],[774.0,1040.7],[749.0,1047.8]],"block":49},"18":{"poly":[[689.9,1036.0],[685.5,1020.6],[656.7,1028.8],[661.9,1047.2],[641.3,1053.1],[651.6,1088.9],[690.5,1077.8],[687.5,1067.4],[712.8,1060.1],[704.6,1031.7]],"balc":[[715.7,1070.5],[690.7,1077.7],[687.9,1067.6],[712.8,1060.4]],"block":49},"19":{"poly":[[616.5,979.9],[628.1,1020.7],[654.7,1013.1],[658.5,1026.1],[684.9,1018.5],[679.8,1000.4],[689.9,997.5],[682.6,972.2],[657.3,979.4],[654.4,969.0]],"balc":[[679.6,961.8],[654.6,969.0],[657.5,979.0],[682.5,971.9]],"block":49},"20":{"poly":[[724.2,934.9],[727.2,945.3],[701.9,952.5],[712.7,990.2],[720.8,987.8],[724.8,1001.9],[754.4,993.5],[749.6,977.0],[794.0,964.2],[780.9,918.6]],"balc":[[699.0,942.1],[724.0,935.0],[726.8,945.1],[701.9,952.2]],"block":49},"21":{"poly":[[562.0,1062.2],[567.7,1078.8],[556.3,1082.8],[565.7,1110.2],[579.6,1105.4],[579.4,1104.9],[604.6,1096.3],[608.1,1106.5],[633.3,1097.8],[614.8,1044.0]],"balc":[[583.2,1115.0],[607.8,1106.6],[604.4,1096.6],[579.8,1105.1]],"block":51},"22":{"poly":[[487.8,1095.4],[489.9,1101.4],[453.8,1113.8],[468.7,1157.1],[507.3,1143.8],[503.8,1133.5],[528.7,1125.0],[520.7,1101.8],[532.6,1097.7],[527.2,1081.8]],"balc":[[532.2,1135.2],[507.6,1143.7],[504.2,1133.7],[528.8,1125.3]],"block":51},"23":{"poly":[[493.8,1016.1],[500.3,1034.0],[475.1,1042.6],[471.6,1032.4],[447.9,1040.6],[461.9,1081.2],[482.2,1074.2],[485.4,1083.5],[513.7,1073.8],[508.9,1059.8],[521.8,1055.3],[506.8,1011.7]],"balc":[[496.5,1023.8],[471.9,1032.3],[475.3,1042.2],[499.9,1033.8]],"block":51},"24":{"poly":[[555.8,1002.5],[559.4,1012.7],[534.5,1021.3],[543.8,1048.4],[557.0,1043.9],[562.3,1059.1],[594.6,1048.0],[589.1,1032.1],[607.7,1025.7],[595.1,989.0]],"balc":[[531.0,1011.1],[555.6,1002.6],[559.0,1012.5],[534.4,1021.0]],"block":51},"25":{"poly":[[372.6,1128.9],[376.6,1154.5],[390.4,1152.3],[393.7,1172.8],[415.7,1169.3],[416.3,1173.0],[450.1,1167.7],[448.5,1157.6],[462.2,1155.4],[455.9,1115.7]],"balc":[[395.4,1183.4],[417.1,1180.0],[415.5,1169.6],[393.7,1173.1]],"block":53},"26":{"poly":[[332.3,1158.3],[330.1,1144.3],[301.0,1149.0],[304.6,1171.6],[284.9,1174.7],[290.5,1209.9],[333.5,1203.1],[331.8,1192.5],[357.8,1188.3],[352.5,1155.1]],"balc":[[359.5,1199.0],[333.8,1203.1],[332.2,1192.7],[357.8,1188.6]],"block":53},"27":{"poly":[[228.3,1102.6],[235.6,1148.2],[300.5,1137.9],[301.5,1144.5],[325.9,1140.6],[322.9,1122.0],[330.2,1120.9],[326.6,1098.0],[300.6,1102.1],[298.9,1091.4]],"balc":[[324.9,1087.3],[299.2,1091.4],[300.8,1101.7],[326.5,1097.7]],"block":53},"28":{"poly":[[374.0,1063.7],[375.7,1074.4],[349.7,1078.5],[355.1,1112.1],[369.9,1109.7],[371.6,1120.3],[404.0,1115.1],[400.8,1094.9],[418.4,1092.1],[413.0,1057.5]],"balc":[[348.0,1067.8],[373.7,1063.8],[375.4,1074.1],[349.7,1078.2]],"block":53},"29":{"poly":[[242.7,924.7],[245.4,932.2],[236.7,935.3],[247.0,963.8],[271.8,954.8],[275.4,965.0],[313.1,951.3],[296.3,905.2]],"balc":[[250.7,974.0],[275.2,965.1],[271.6,955.2],[247.1,964.1]],"block":55},"30":{"poly":[[200.2,949.2],[194.6,934.0],[170.6,942.7],[174.7,954.0],[121.2,973.5],[136.4,1015.2],[200.7,991.8],[197.0,981.6],[221.7,972.6],[211.6,945.0]],"balc":[[225.4,982.8],[200.9,991.7],[197.4,981.8],[221.8,972.9]],"block":55},"31":{"poly":[[124.2,893.6],[137.6,930.4],[159.1,922.6],[164.9,938.5],[194.3,927.8],[188.6,912.0],[201.7,907.3],[191.9,880.5],[167.2,889.5],[163.5,879.3]],"balc":[[188.2,870.3],[163.8,879.2],[167.4,889.1],[191.8,880.2]],"block":55},"32":{"poly":[[248.8,847.8],[252.5,857.9],[227.8,866.9],[236.3,890.2],[227.5,893.4],[234.7,913.2],[276.6,898.0],[271.9,885.0],[299.8,874.9],[285.1,834.6]],"balc":[[224.1,856.8],[248.5,847.9],[252.1,857.7],[227.7,866.6]],"block":55},"33":{"poly":[[440.8,858.8],[437.6,845.8],[407.7,853.2],[412.9,874.0],[403.2,876.4],[409.4,901.1],[434.9,894.8],[437.5,905.3],[480.8,894.4],[470.1,851.5]],"balc":[[412.0,911.6],[437.2,905.3],[434.7,895.1],[409.5,901.4]],"block":57},"34":{"poly":[[366.6,886.7],[363.7,875.3],[339.6,881.3],[343.0,895.0],[317.9,901.3],[327.7,940.7],[368.0,930.6],[365.4,920.1],[390.9,913.8],[383.2,882.6]],"balc":[[393.5,924.2],[368.3,930.5],[365.8,920.3],[391.0,914.1]],"block":57},"35":{"poly":[[293.8,830.7],[304.4,873.0],[335.9,865.2],[339.3,878.8],[362.5,873.0],[357.3,852.3],[368.4,849.5],[362.2,824.7],[336.7,831.1],[334.1,820.6]],"balc":[[359.6,814.3],[334.4,820.5],[336.9,830.7],[362.1,824.4]],"block":57},"36":{"poly":[[417.1,788.3],[419.7,798.8],[394.2,805.1],[405.1,848.7],[444.7,838.8],[441.2,824.8],[468.3,818.1],[458.3,778.0]],"balc":[[391.6,794.7],[416.8,788.4],[419.4,798.6],[394.2,804.9]],"block":57},"37":{"poly":[[618.8,798.6],[615.1,787.1],[591.6,794.7],[596.6,810.0],[587.2,813.1],[595.6,839.1],[620.6,831.0],[624.0,841.3],[660.9,829.3],[647.9,789.1]],"balc":[[599.0,849.4],[623.7,841.3],[620.4,831.4],[595.7,839.4]],"block":59},"38":{"poly":[[550.8,825.0],[545.8,809.8],[517.3,819.1],[523.5,838.2],[513.2,841.5],[518.2,856.8],[506.1,860.7],[512.6,880.5],[550.5,868.2],[547.2,857.9],[572.2,849.8],[562.9,821.1]],"balc":[[575.5,860.0],[550.8,868.1],[547.6,858.1],[572.3,850.0]],"block":59},"39":{"poly":[[461.2,773.5],[474.0,813.0],[506.2,802.5],[510.0,814.2],[548.3,801.7],[542.1,782.5],[534.2,785.1],[527.2,763.4],[502.1,771.5],[498.8,761.3]],"balc":[[523.8,753.1],[499.1,761.2],[502.3,771.1],[527.1,763.1]],"block":59},"40":{"poly":[[587.0,732.4],[590.3,742.7],[565.3,750.8],[574.6,779.3],[585.5,775.7],[591.1,792.9],[615.6,784.9],[610.6,769.7],[638.7,760.5],[625.5,719.9]],"balc":[[562.0,740.5],[586.7,732.5],[589.9,742.5],[565.2,750.5]],"block":59},"41":{"poly":[[790.7,711.5],[784.6,700.0],[761.2,712.4],[770.6,730.2],[760.4,735.6],[773.1,759.6],[796.3,747.2],[801.4,756.8],[837.9,737.4],[816.8,697.6]],"balc":[[778.2,769.1],[801.1,756.9],[796.2,747.6],[773.2,759.8]],"block":61},"42":{"poly":[[688.1,759.1],[694.0,770.1],[667.9,784.0],[687.9,821.7],[726.1,801.4],[721.0,791.9],[744.2,779.5],[723.4,740.4]],"balc":[[749.3,789.0],[726.4,801.3],[721.4,792.0],[744.4,779.8]],"block":61},"43":{"poly":[[685.6,680.9],[694.8,697.5],[671.3,710.0],[666.2,700.5],[642.8,712.9],[663.7,752.2],[688.6,739.0],[693.9,749.0],[727.7,731.0],[697.7,674.5]],"balc":[[689.5,688.1],[666.5,700.3],[671.4,709.6],[694.4,697.4]],"block":61},"44":{"poly":[[744.5,655.1],[749.6,664.7],[726.4,677.0],[741.0,704.7],[754.5,697.5],[761.5,710.7],[785.1,698.2],[778.0,684.9],[800.1,673.2],[780.3,636.1]],"balc":[[721.3,667.5],[744.2,655.3],[749.2,664.6],[726.2,676.8]],"block":61},"45":{"poly":[[917.3,625.8],[923.1,638.2],[914.3,642.2],[925.8,666.9],[949.7,655.8],[954.2,665.6],[991.2,648.3],[969.4,601.5]],"balc":[[930.4,676.7],[954.0,665.7],[949.5,656.2],[926.0,667.2]],"block":63},"46":{"poly":[[843.1,666.7],[849.6,680.7],[822.2,693.5],[839.5,730.4],[879.1,712.0],[874.5,702.2],[898.3,691.1],[879.2,649.9]],"balc":[[902.9,700.8],[879.3,711.8],[874.9,702.3],[898.5,691.3]],"block":63},"47":{"poly":[[795.9,618.9],[815.7,661.3],[842.8,648.7],[847.1,658.1],[880.3,642.7],[860.6,600.6],[836.8,611.7],[832.2,601.9]],"balc":[[856.1,590.8],[832.5,601.8],[837.0,611.3],[860.5,600.3]],"block":63},"48":{"poly":[[897.8,564.1],[902.4,573.9],[878.5,585.0],[892.3,614.6],[908.9,606.8],[915.0,619.9],[938.1,609.1],[930.9,593.9],[953.6,583.3],[936.3,546.2]],"balc":[[874.0,575.3],[897.5,564.3],[902.0,573.8],[878.4,584.8]],"block":63},"49":{"poly":[[501.4,570.2],[498.0,559.0],[470.2,567.5],[474.3,580.9],[465.5,583.6],[474.8,614.0],[499.9,606.3],[503.1,616.6],[556.6,600.3],[543.5,557.4]],"balc":[[477.9,624.3],[502.8,616.7],[499.7,606.7],[474.8,614.3]],"block":65},"50":{"poly":[[390.4,591.5],[394.6,605.5],[359.6,616.2],[373.0,659.8],[417.9,646.0],[414.7,635.7],[439.8,628.0],[425.4,580.8]],"balc":[[443.0,638.3],[418.1,645.9],[415.1,635.9],[439.9,628.3]],"block":65},"51":{"poly":[[353.6,540.4],[367.7,586.8],[420.7,570.7],[417.8,561.2],[428.4,558.0],[420.3,531.3],[395.1,539.0],[391.9,528.7]],"balc":[[417.1,521.0],[392.2,528.6],[395.3,538.6],[420.2,531.0]],"block":65},"52":{"poly":[[463.3,502.8],[466.5,513.1],[441.3,520.8],[450.3,550.2],[464.8,545.8],[469.3,560.5],[499.2,551.3],[494.2,535.1],[514.7,528.9],[503.0,490.6]],"balc":[[438.2,510.5],[463.0,502.8],[466.1,512.9],[441.3,520.5]],"block":65},"53":{"poly":[[283.4,652.3],[294.0,649.3],[300.5,672.0],[325.8,664.7],[328.7,675.1],[371.2,662.9],[358.2,617.4],[319.1,628.6],[316.6,619.9],[277.3,631.1]],"balc":[[303.5,682.3],[328.5,675.2],[325.6,665.1],[300.6,672.2]],"block":67},"54":{"poly":[[239.6,661.9],[235.7,648.2],[210.1,655.6],[213.9,668.7],[172.6,680.6],[185.2,724.7],[241.4,708.6],[238.4,698.2],[263.7,690.9],[254.2,657.7]],"balc":[[266.7,701.3],[241.7,708.5],[238.8,698.4],[263.8,691.2]],"block":67},"55":{"poly":[[167.1,604.9],[178.8,645.8],[205.8,638.0],[208.9,648.8],[234.4,641.5],[229.7,625.1],[240.8,621.9],[233.7,597.0],[208.4,604.3],[205.5,593.9]],"balc":[[230.7,586.7],[205.8,593.8],[208.6,603.9],[233.6,596.8]],"block":67},"56":{"poly":[[277.2,568.2],[280.1,578.6],[254.9,585.9],[263.1,614.7],[276.0,611.0],[279.5,623.2],[312.0,613.8],[307.5,598.4],[327.8,592.6],[317.5,556.7]],"balc":[[251.9,575.5],[276.9,568.3],[279.8,578.4],[254.8,585.6]],"block":67}},"cores":{"41":[[963.2,1175.5],[975.9,1189.1],[962.6,1201.5],[981.9,1222.3],[992.6,1212.3],[1008.4,1229.2],[1016.8,1221.3],[1003.4,1206.9],[1011.8,1199.1],[977.5,1162.2]],"43":[[1113.1,1046.6],[1128.2,1063.5],[1117.8,1072.9],[1136.7,1093.8],[1145.5,1085.9],[1160.6,1102.7],[1169.5,1094.7],[1155.4,1079.1],[1165.2,1070.3],[1130.1,1031.3]],"45":[[1034.6,791.7],[1072.5,857.4],[1088.6,848.1],[1078.3,830.3],[1091.5,822.7],[1076.1,795.9],[1063.2,803.3],[1051.1,782.2]],"47":[[884.2,883.1],[896.5,903.5],[886.7,909.4],[910.8,949.6],[930.7,937.6],[922.2,923.5],[934.9,915.9],[919.9,891.1],[908.8,897.8],[895.8,876.1]],"49":[[690.8,975.5],[697.5,998.9],[685.5,1002.4],[693.7,1031.1],[707.7,1027.1],[714.2,1049.7],[742.1,1041.7],[738.7,1029.8],[731.1,1032.0],[719.4,991.2],[709.4,994.0],[703.1,972.0]],"51":[[520.4,1033.1],[528.5,1056.6],[520.3,1059.4],[534.3,1100.0],[527.1,1102.5],[530.4,1112.1],[557.3,1102.8],[550.0,1081.6],[563.2,1077.0],[553.2,1048.2],[540.6,1052.5],[532.5,1028.9]],"53":[[335.9,1096.9],[340.3,1124.3],[329.5,1126.0],[333.6,1152.1],[354.0,1148.8],[357.5,1170.6],[384.2,1166.4],[381.9,1151.3],[373.1,1152.7],[367.2,1115.4],[352.0,1117.8],[348.4,1094.9]],"55":[[199.7,888.4],[207.5,910.0],[193.0,915.2],[203.0,942.7],[216.9,937.7],[225.0,959.9],[237.2,955.5],[229.1,933.5],[238.4,930.1],[224.0,890.7],[229.8,888.6],[226.2,878.8]],"57":[[367.3,829.7],[373.0,852.6],[362.1,855.3],[369.1,883.5],[386.8,879.1],[392.0,900.1],[404.5,897.0],[398.8,873.9],[405.5,872.3],[393.2,823.2]],"59":[[536.2,768.2],[541.1,783.1],[547.8,780.9],[555.4,804.5],[549.7,806.4],[553.8,819.2],[566.6,815.0],[574.2,838.4],[586.8,834.3],[579.3,811.5],[592.2,807.3],[583.2,779.8],[570.4,784.0],[562.5,759.7]],"61":[[716.4,694.2],[727.6,715.1],[722.2,718.0],[744.7,760.3],[762.9,750.6],[753.6,733.1],[765.4,726.9],[751.3,700.3],[737.6,707.6],[727.4,688.4]],"63":[[867.4,604.0],[899.5,672.9],[918.1,664.3],[907.4,641.4],[918.7,636.1],[906.6,610.2],[892.3,616.9],[883.0,596.8]],"65":[[428.8,536.2],[436.2,560.4],[426.9,563.3],[441.2,610.0],[463.9,603.1],[457.5,582.3],[469.4,578.7],[460.8,550.5],[447.4,554.6],[440.6,532.5]],"67":[[236.1,627.5],[244.3,655.9],[258.8,651.8],[265.3,674.6],[279.9,670.4],[285.0,688.3],[298.8,684.3],[289.6,652.0],[281.6,654.3],[271.0,617.5]]},"pools":[{"o":[[790,1136],[782,1142],[782,1155],[786,1160],[801,1163],[799,1151],[805,1145],[804,1138]],"h":[]},{"o":[[850,1103],[834,1102],[822,1107],[822,1110],[838,1112],[847,1117],[850,1132],[845,1145],[833,1152],[821,1154],[821,1161],[828,1160],[849,1143],[857,1119],[857,1113]],"h":[]},{"o":[[1036,1026],[1031,1025],[1019,1033],[1013,1033],[1002,1023],[985,1029],[981,1039],[982,1047],[967,1058],[961,1077],[943,1079],[943,1082],[947,1083],[947,1097],[953,1097],[952,1087],[956,1082],[971,1084],[973,1076],[992,1056],[1009,1060],[1011,1056],[1023,1054],[1023,1043]],"h":[]},{"o":[[1133,947],[1130,946],[1118,954],[1106,953],[1103,957],[1111,958],[1112,964],[1118,964],[1135,957]],"h":[]},{"o":[[470,937],[165,1041],[180,1087],[259,1060],[267,1060],[269,1056],[371,1023],[374,1019],[406,1011],[407,1008],[419,1006],[424,999],[441,999],[448,994],[478,986],[482,978]],"h":[[[284,1015],[297,1014],[302,1020],[302,1027],[297,1033],[289,1034],[282,1030],[281,1021]]]},{"o":[[807,826],[794,832],[793,848],[776,856],[756,859],[745,847],[739,847],[713,869],[709,875],[712,887],[737,886],[738,892],[766,886],[766,872],[771,865],[796,858],[802,849],[813,845],[805,835]],"h":[]},{"o":[[812,821],[822,824],[826,831],[835,828],[851,831],[845,817],[828,814]],"h":[]},{"o":[[1232,813],[1219,823],[1206,826],[1206,829],[1238,831],[1244,842],[1243,853],[1256,856],[1269,872],[1269,876],[1264,881],[1267,887],[1266,894],[1252,906],[1239,907],[1232,915],[1214,918],[1214,923],[1218,923],[1219,929],[1224,929],[1227,934],[1240,929],[1240,924],[1251,915],[1275,916],[1283,892],[1283,869],[1275,848],[1261,830]],"h":[]},{"o":[[365,764],[390,759],[390,754],[381,754],[377,746],[369,747]],"h":[]},{"o":[[249,744],[244,745],[243,753],[234,751],[226,756],[230,768],[243,765],[244,758],[251,751]],"h":[]},{"o":[[1003,729],[998,729],[997,733],[978,744],[976,748],[966,749],[960,753],[941,753],[920,768],[914,783],[898,789],[883,786],[875,791],[857,812],[860,817],[864,817],[884,799],[903,802],[906,808],[917,804],[919,789],[923,784],[921,773],[926,766],[936,764],[940,768],[945,768],[954,763],[969,763],[985,750],[998,750],[1009,743]],"h":[]},{"o":[[287,732],[287,738],[292,744],[302,746],[305,743],[307,733],[304,729]],"h":[]},{"o":[[372,703],[369,703],[367,709],[346,710],[350,714],[350,721],[356,722],[360,727],[368,724]],"h":[]},{"o":[[431,689],[424,687],[411,690],[411,698],[415,698],[420,704],[427,704],[432,698]],"h":[]},{"o":[[983,377],[967,361],[952,352],[944,351],[942,373],[933,388],[921,397],[894,398],[869,387],[868,379],[864,378],[825,409],[807,417],[798,417],[800,425],[807,425],[813,434],[813,447],[796,461],[779,467],[758,469],[750,463],[748,448],[739,446],[736,491],[721,521],[705,537],[687,548],[682,547],[681,536],[673,532],[665,538],[665,543],[668,543],[671,549],[670,555],[625,563],[623,586],[616,612],[627,617],[658,619],[700,607],[702,621],[713,622],[717,613],[713,607],[706,605],[706,600],[721,587],[721,562],[732,550],[746,544],[759,545],[774,552],[778,549],[801,548],[802,532],[807,527],[816,529],[819,536],[813,537],[813,543],[807,544],[807,549],[800,550],[799,554],[795,554],[795,558],[814,548],[824,528],[813,522],[801,506],[799,487],[804,477],[826,466],[844,465],[856,471],[867,498],[886,495],[899,485],[891,464],[892,448],[899,434],[910,426],[923,425],[938,432],[952,450],[961,482],[973,484],[976,480],[962,461],[960,433],[969,407],[987,388]],"h":[]},{"o":[[854,304],[850,316],[857,323],[865,323],[871,316],[870,308],[864,302]],"h":[]},{"o":[[688,285],[683,286],[673,300],[669,317],[671,327],[680,327],[683,320],[688,321],[686,353],[682,354],[677,364],[673,364],[672,359],[676,358],[677,337],[665,334],[661,342],[664,359],[660,363],[660,372],[667,382],[668,392],[675,399],[680,395],[692,355],[701,301]],"h":[]}],"trees":[[693,116,22],[299,417,22],[721,110,22],[328,418,22],[673,144,22],[645,428,22],[863,209,22],[61,971,22],[1095,1326,22],[685,847,22],[194,488,22],[645,478,22],[763,1285,22],[638,395,21.6],[305,494,21.0],[1079,501,21.0],[504,451,20.8],[414,440,20.6],[1042,383,20.2],[76,807,20.2],[126,483,19.8],[1319,690,19.8],[170,527,19.6],[828,1316,19.6],[1246,614,19.2],[888,1357,18.8],[808,156,18.8],[1199,552,18.6],[570,712,18.4],[1089,460,18.2],[362,1243,18.2],[204,1110,18.0],[202,402,18.0],[943,527,18.0],[1220,861,17.6],[242,425,17.4],[116,565,17.2],[1103,1199,17.0],[654,274,17.0],[1069,724,17.0],[216,512,17.0],[1226,600,16.8],[434,1233,16.8],[146,1082,16.8],[997,1084,16.6],[831,176,16.4],[702,89,16.4],[1139,593,16.4],[153,386,16.2],[31,1071,16.2],[1137,566,16.2],[711,138,16.2],[77,877,16.0],[140,683,16.0],[1069,418,16.0],[1268,648,16.0],[964,789,15.8],[1119,472,15.8],[201,562,15.8],[1295,977,15.6],[442,449,15.6],[94,642,15.4],[828,1127,15.4],[1380,790,15.4],[796,1303,15.4],[867,541,15.4],[697,921,15.4],[273,429,15.2],[1047,606,15.2],[749,630,15.2],[39,1040,15.2],[1095,555,15.0],[154,745,15.0],[1205,599,15.0],[127,946,15.0],[139,1061,15.0],[430,1051,15.0],[666,191,15.0],[114,1026,14.8],[961,294,14.8],[1130,504,14.8],[243,1089,14.8],[174,737,14.8],[571,912,14.8],[391,427,14.8],[1213,1015,14.6],[377,1044,14.6],[581,942,14.6],[339,558,14.6],[175,580,14.4],[940,811,14.4],[215,456,14.2],[275,550,14.2],[460,486,14.0],[1324,951,14.0],[857,1335,14.0],[1094,574,14.0],[678,92,13.8],[1009,1290,13.8],[144,847,13.8],[887,239,13.6],[1277,961,13.6],[780,580,13.6],[1193,770,13.6],[137,440,13.6],[768,625,13.6],[1123,1185,13.4],[1046,1046,13.4],[284,822,13.4],[635,328,13.4],[1072,1228,13.4],[68,1108,13.2],[253,828,13.2],[1060,1368,13.2],[66,913,13.2],[835,1035,13.2],[311,809,13.2],[139,708,13.2],[481,904,13.2],[390,473,13.2],[148,944,13.2],[778,902,13.0],[331,954,13.0],[1254,937,13.0],[689,167,13.0],[779,134,13.0],[1050,917,13.0],[909,536,13.0],[1077,638,13.0],[615,933,13.0],[1005,942,13.0],[179,659,13.0],[69,764,13.0],[490,477,13.0],[284,1158,13.0],[270,517,13.0],[274,403,13.0],[1217,803,12.8],[1405,820,12.8],[1091,1221,12.8],[1045,625,12.8],[634,703,12.8],[572,585,12.8],[370,946,12.6],[1225,894,12.6],[297,702,12.6],[432,486,12.4],[564,561,12.4],[1033,531,12.4],[892,549,12.4],[987,417,12.4],[273,1078,12.4],[852,1034,12.4],[843,511,12.4],[515,544,12.4],[817,866,12.4],[229,397,12.2],[1064,1026,12.2],[1422,790,12.2],[673,222,12.2],[971,588,12.2],[992,1294,12.2],[182,1118,12.2],[939,288,12.2],[86,679,12.2],[912,1108,12.2],[1240,1037,12.2],[102,803,12.0],[798,360,12.0],[1119,553,12.0],[1354,751,12.0],[594,712,12.0],[286,514,12.0],[516,1216,12.0],[112,783,12.0],[307,444,12.0],[605,898,12.0],[718,1278,12.0],[407,935,12.0],[163,595,12.0],[77,749,12.0],[1136,1174,12.0],[1091,722,12.0],[1110,1301,12.0],[645,367,12.0],[339,1055,12.0],[807,1057,11.8],[1137,862,11.8],[461,914,11.8],[310,963,11.8],[193,581,11.8],[1181,536,11.8],[1185,601,11.8],[609,710,11.6],[935,271,11.6],[391,456,11.6],[149,772,11.6],[726,636,11.6],[397,1044,11.6],[1311,964,11.6],[123,533,11.4],[502,888,11.4],[1003,332,11.4],[817,580,11.4],[1028,1274,11.4],[161,1118,11.4],[667,105,11.4],[114,964,11.4],[749,912,11.4],[917,821,11.4],[1113,663,11.4],[639,1244,11.4],[569,475,11.2],[469,1169,11.2],[1035,566,11.2],[964,1327,11.2],[885,1107,11.2],[988,607,11.2],[884,1080,11.2],[339,1247,11.2],[397,668,11.2],[1009,537,11.0],[734,815,11.0],[600,939,11.0],[135,508,11.0],[705,827,11.0],[1058,636,11.0],[785,624,11.0],[983,501,11.0],[589,898,11.0],[1277,1002,11.0],[120,748,11.0],[749,114,11.0],[841,745,11.0],[1064,596,11.0],[444,766,11.0],[1148,965,11.0],[1240,946,11.0],[1285,680,11.0],[1012,480,11.0],[69,931,11.0],[788,883,10.8],[1079,436,10.8],[115,436,10.8],[147,537,10.8],[258,400,10.8],[61,1026,10.8],[1151,853,10.8],[751,1076,10.8],[120,770,10.8],[200,733,10.8],[81,658,10.8],[523,625,10.8],[184,1014,10.8],[409,1231,10.8],[418,773,10.6],[980,450,10.6],[835,496,10.6],[652,241,10.6],[226,1099,10.6],[229,836,10.6],[618,486,10.6],[716,919,10.6],[801,604,10.6],[648,339,10.6],[758,430,10.4],[614,913,10.4],[360,1051,10.4],[868,736,10.4],[1016,390,10.4],[820,1047,10.4],[1148,1162,10.2],[652,309,10.2],[1403,802,10.2],[212,423,10.2],[1004,402,10.2],[1170,748,10.2],[463,763,10.2],[89,1115,10.2],[501,1215,10.2],[647,352,10.2],[298,524,10.2],[145,424,10.2],[714,838,10.2],[990,949,10.0],[169,412,10.0],[1112,513,10.0],[658,688,10.0],[662,210,10.0],[519,492,10.0],[141,870,10.0],[647,187,10.0],[377,519,10.0],[916,490,10.0],[195,528,10.0],[1380,750,10.0],[548,615,10.0],[73,1140,10.0],[874,1196,10.0],[542,457,10.0],[287,975,10.0],[1066,1245,10.0],[1018,928,10.0],[529,462,10.0],[898,252,10.0],[895,316,9.8],[888,1183,9.8],[354,949,9.8],[473,754,9.8],[1147,613,9.8],[1036,590,9.8],[1228,1025,9.6],[1204,877,9.6],[662,170,9.6],[123,927,9.6],[134,377,9.6],[482,1163,9.6],[1327,729,9.6],[1024,513,9.6],[1163,736,9.6],[457,644,9.6],[353,681,9.6],[638,290,9.4],[968,551,9.4],[422,657,9.4],[1176,766,9.4],[967,497,9.4],[977,337,9.2],[891,341,9.2],[769,450,9.2],[949,601,9.2],[195,657,9.2],[906,830,9.2],[1287,655,9.2],[1042,734,9.2],[953,548,9.2],[217,729,9.2],[87,1089,9.2],[1144,491,9.2],[879,727,9.2],[253,1165,9.2],[95,775,9.2],[1306,668,9.0],[1348,928,9.0],[127,399,9.0],[738,573,9.0],[493,749,9.0],[854,738,9.0],[72,857,9.0],[680,903,9.0],[353,529,8.8],[167,648,8.8],[1099,996,8.8],[55,1005,8.8],[302,547,8.8],[1057,1254,8.8],[658,839,8.8],[919,1287,8.8],[957,313,8.8],[978,325,8.8],[977,955,8.8],[330,690,8.6],[78,692,8.6],[918,324,8.6],[1175,551,8.6],[751,590,8.6],[1006,362,8.6],[103,519,8.6],[629,366,8.6],[963,570,8.6],[168,466,8.6],[410,661,8.6],[889,823,8.6],[383,667,8.6],[441,1032,8.6],[692,962,8.6],[1127,783,8.6],[1185,1120,8.6],[1153,720,8.4],[233,722,8.4],[669,811,8.4],[151,1021,8.4],[782,118,8.4],[1085,708,8.4],[53,901,8.4],[737,920,8.4],[792,1058,8.2],[110,604,8.2],[670,238,8.2],[531,541,8.2],[59,887,8.2],[172,718,8.0],[1280,665,8.0],[733,1279,8.0],[480,1223,8.0],[995,542,8.0],[674,821,8.0],[1051,711,8.0],[978,1301,8.0],[466,732,8.0],[63,1126,8.0],[763,910,8.0],[346,782,8.0],[98,850,8.0],[161,1016,8.0],[990,341,8.0],[35,1021,8.0],[341,684,8.0],[1215,570,8.0],[1074,1345,8.0],[1148,516,8.0],[75,1030,8.0],[88,905,8.0],[920,270,8.0],[1198,794,8.0],[268,1162,8.0],[514,1154,8.0],[797,577,8.0],[1173,1106,8.0],[632,453,8.0],[883,1013,7.8],[980,1110,7.8],[1117,788,7.8],[194,541,7.8],[887,1248,7.8],[1114,677,7.8],[1354,767,7.8],[899,1177,7.8],[780,1062,7.8],[815,763,7.8],[181,419,7.8],[1051,408,7.8],[874,1019,7.6],[225,440,7.6],[522,513,7.6],[1204,576,7.6],[1029,922,7.6],[1139,976,7.6],[815,595,7.6],[101,683,7.4],[363,673,7.4],[535,617,7.4],[1291,997,7.4],[671,417,7.4],[946,504,7.4],[878,1236,7.4],[384,1236,7.4],[211,1006,7.2],[1122,986,7.2],[446,916,7.2],[140,1024,7.2],[687,938,7.2],[733,829,7.2],[907,319,7.2],[1373,772,7.2],[144,465,7.2],[870,1226,7.2],[625,1245,7.2],[190,460,7.2],[92,863,7.2],[1247,863,7.2],[864,1023,7.2],[1061,1351,7.2],[413,1020,7.2],[645,743,7.2],[970,838,7.2],[944,1053,7.0],[765,1070,7.0],[661,118,7.0],[434,654,7.0],[764,587,7.0],[372,424,7.0],[842,855,7.0],[318,694,7.0],[281,703,7.0],[1157,510,7.0],[618,436,7.0],[1026,353,7.0],[275,978,7.0],[1091,1180,7.0],[639,729,7.0],[522,739,7.0],[217,1129,7.0],[622,456,7.0],[223,1146,7.0],[202,760,7.0],[984,785,7.0],[431,772,7.0],[526,532,7.0],[485,1214,6.6],[1039,1062,6.6],[67,780,6.6],[330,880,6.6],[960,821,6.6],[1149,526,6.6],[1071,475,6.6],[531,1150,6.6],[792,924,6.6],[858,956,6.6],[828,752,6.6],[651,750,6.6],[968,312,6.6],[509,743,6.6],[1018,1083,6.6],[1175,517,6.6],[470,742,6.4],[955,331,6.4],[282,1204,6.4],[319,728,6.4],[993,581,6.4],[243,723,6.4],[625,355,6.4],[164,631,6.4],[126,388,6.4],[801,939,6.4],[539,882,6.4],[668,257,6.4],[385,702,6.4],[667,78,6.4],[831,1018,6.4],[1030,701,6.4],[101,534,6.4],[443,1065,6.4],[454,1007,6.4],[159,621,6.4],[133,881,6.4],[652,1235,6.4],[533,1235,6.4],[99,583,6.4],[497,867,6.4],[313,550,6.4],[855,935,6.4],[451,1085,6.4],[763,115,6.4],[936,1122,6.4],[797,931,6.4],[664,801,6.4],[126,519,6.4],[49,945,6.4],[383,589,6.2],[114,521,6.2],[838,660,6.2],[181,1136,6.2],[941,1241,6.2],[564,930,6.2],[318,935,6.2],[658,223,6.2],[91,727,6.2],[977,848,6.2],[1095,1112,6.2],[968,1304,6.2],[1154,623,6.2],[805,765,6.2],[519,1231,6.2],[156,1101,6.2],[455,1232,6.2],[1337,924,6.0],[499,815,6.0],[315,926,6.0],[891,328,6.0],[1038,702,6.0],[1131,985,6.0],[794,448,6.0],[336,538,6.0],[1184,1131,6.0],[661,320,6.0],[978,1326,6.0],[615,445,6.0],[656,757,6.0],[924,542,6.0],[1117,1277,6.0],[939,490,6.0],[1060,904,6.0],[69,1040,6.0],[159,610,6.0],[750,601,6.0],[354,577,6.0],[37,1094,6.0],[442,686,6.0],[617,427,6.0],[389,1194,6.0],[647,844,6.0],[62,851,6.0],[1006,850,6.0],[818,501,6.0],[452,1222,6.0],[839,676,6.0],[524,882,5.8],[956,502,5.8],[1006,498,5.8],[1044,1381,5.8],[107,500,5.8],[966,829,5.8],[471,1228,5.8],[301,823,5.8],[798,646,5.8],[821,1001,5.8],[714,1263,5.8],[1117,978,5.8],[1008,351,5.8],[806,659,5.8],[1099,662,5.8],[682,754,5.8],[978,774,5.8],[808,949,5.8],[509,630,5.8],[295,966,5.8],[810,665,5.6],[765,126,5.6],[357,584,5.6],[516,884,5.6],[531,1217,5.6],[793,637,5.6],[1136,483,5.6],[87,623,5.6],[105,659,5.6],[1083,1352,5.6],[621,774,5.6],[60,943,5.6],[687,241,5.6],[687,229,5.6],[647,681,5.6],[310,913,5.6],[499,634,5.4],[121,415,5.4],[495,859,5.4],[517,505,5.4],[242,841,5.4],[385,598,5.4],[451,829,5.4],[742,827,5.4],[506,824,5.4],[446,1078,5.4],[650,699,5.4],[958,809,5.4],[838,196,5.4],[375,586,5.4],[112,934,5.4],[662,793,5.4],[651,228,5.4],[197,1008,5.4],[116,1007,5.4],[245,1157,5.4],[232,1157,5.4],[659,252,5.4],[660,1236,5.4],[628,347,5.4],[685,765,5.4],[74,733,5.4],[634,311,5.4],[980,550,5.4],[952,323,5.4],[1162,964,5.2],[1059,744,5.2],[1335,738,5.2],[660,327,5.2],[635,720,5.2],[179,429,5.2],[674,251,5.2],[114,998,5.2],[937,1234,5.2],[151,787,5.2],[93,708,5.2],[392,707,5.2],[45,934,5.2],[1058,703,5.2],[139,522,5.2],[218,819,5.2],[1052,502,5.2],[619,417,5.2],[101,609,5.2],[564,876,5.2],[155,407,5.0],[1109,1284,5.0],[89,606,5.0],[837,668,5.0],[442,675,5.0],[114,422,5.0],[456,692,5.0],[928,1294,5.0],[1008,373,5.0],[171,708,5.0],[1227,579,5.0],[896,1253,5.0],[891,1006,5.0],[38,1004,5.0],[879,1094,5.0],[1323,715,5.0],[978,1096,5.0],[317,720,5.0],[77,721,5.0],[757,979,5.0],[475,726,5.0],[326,732,5.0],[663,1246,5.0],[95,734,5.0],[1052,739,5.0],[264,743,5.0],[321,549,5.0],[894,304,5.0],[657,296,5.0],[412,760,5.0],[287,443,5.0],[223,1136,5.0],[692,950,5.0],[999,765,5.0],[195,444,5.0],[209,771,5.0],[999,772,5.0],[1382,771,5.0],[469,1235,5.0],[407,781,5.0],[1074,1157,5.0],[109,537,5.0],[1151,536,5.0],[935,792,5.0],[283,803,5.0],[642,202,5.0],[143,456,5.0],[267,818,5.0],[1012,514,5.0],[270,832,5.0],[75,837,5.0],[129,856,5.0],[930,490,5.0],[327,872,5.0],[342,1207,5.0],[464,1209,5.0],[531,883,5.0],[284,1212,5.0],[282,887,5.0],[334,888,5.0]],"nb":{"tenet":[{"blk":71,"poly":[[2191.3,1827.7],[2250.0,1879.8],[2341.3,1925.4],[2413.0,1821.1],[2282.5,1729.9]]},{"blk":91,"poly":[[1754.6,1925.7],[1911.1,2010.4],[1956.7,1964.7],[1989.3,1912.6],[1813.2,1814.9]]},{"blk":89,"poly":[[1598.1,1841.0],[1754.6,1925.7],[1806.7,1808.3],[1748.0,1762.7],[1663.2,1723.7]]},{"blk":73,"poly":[[2034.8,1743.0],[2093.5,1788.6],[2191.3,1827.7],[2256.4,1716.9],[2113.0,1638.7],[2060.9,1697.4]]},{"blk":75,"poly":[[1832.7,1625.8],[1995.7,1730.0],[2034.8,1743.0],[2067.4,1690.9],[2086.9,1619.2],[1943.5,1541.0],[1865.2,1573.6]]},{"blk":81,"poly":[[1317.5,1202.3],[1389.2,1274.0],[1454.4,1319.6],[1526.1,1208.7],[1402.2,1104.5]]},{"blk":77,"poly":[[1604.4,1443.4],[1780.5,1593.2],[1819.6,1547.6],[1826.1,1456.3],[1702.2,1352.1]]},{"blk":79,"poly":[[1454.4,1319.6],[1571.8,1423.8],[1604.4,1443.4],[1643.5,1397.7],[1676.1,1332.5],[1552.2,1228.3]]},{"blk":83,"poly":[[1122.0,1437.1],[1259.0,1547.8],[1291.5,1508.7],[1324.1,1443.5],[1200.2,1339.2]]},{"blk":87,"poly":[[1395.9,1665.1],[1467.7,1736.8],[1526.3,1782.4],[1611.0,1684.6],[1474.1,1567.3]]},{"blk":85,"poly":[[1259.0,1547.8],[1311.1,1606.5],[1395.9,1665.1],[1467.6,1560.8],[1337.1,1450.0]]}],"sub":[{"poly":[[639.0,78.1],[616.2,231.3],[-74.9,137.1],[-52.1,-16.1]],"h":12.0},{"poly":[[185.9,189.1],[635.8,254.1],[613.0,417.1],[424.0,391.1],[433.7,329.2],[169.7,290.2]],"h":10.0}],"subSite":[[-270.7,-446.3],[-81.6,-426.8],[81.4,-397.6],[221.5,-355.2],[290.0,-325.9],[547.6,-120.7],[684.6,-0.2],[626.1,436.6],[-381.2,293.7]],"roads":[{"name":"TPE westbound","pts":[[15788.7,5951.5],[5842.4,2810.4],[3925.6,2205.0],[2843.1,1599.2],[2086.6,986.8],[1069.2,48.5],[736.6,-205.5],[201.9,-596.4],[-1643.5,-1599.5],[-2582.5,-2094.5],[-4017.0,-2843.5],[-4408.2,-3019.4],[-13922.0,-7295.2]],"kind":"tpe","hw":5.75,"z":4.0},{"name":"TPE eastbound","pts":[[-10804.2,-6575.0],[-1591.4,-1684.3],[273.5,-694.3],[1003.9,-160.0],[1695.2,452.4],[2340.9,1045.4],[2790.9,1410.2],[3971.1,2100.7],[5001.3,2465.3],[6422.6,2784.0],[16600.3,5066.6]],"kind":"tpe","hw":5.75,"z":4.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[-1745.3,3700.5],[-1628.0,3628.8],[-1354.3,3393.9],[-1158.8,3198.3],[-963.4,2989.6],[-754.9,2702.6],[-487.8,2272.3],[-442.2,2200.5]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[2061.2,2499.2],[2113.4,2453.6],[2185.1,2394.9]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[2550.0,2029.6],[2667.2,1925.3],[2745.5,1938.3]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[-494.3,2435.2],[-676.6,2728.7],[-780.9,2872.2],[-911.2,3035.2],[-1087.1,3243.9],[-1419.4,3550.4],[-1608.4,3707.0],[-1699.7,3759.2]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[-298.9,1972.3],[-175.1,1763.6],[-44.8,1568.0],[26.8,1489.7],[118.1,1418.0],[215.8,1359.3],[339.7,1313.6],[457.0,1294.0],[561.3,1300.4],[698.2,1333.0],[802.5,1378.6],[880.8,1437.2],[1161.2,1671.7],[1285.1,1769.5],[1526.4,1971.4],[1813.4,2225.6],[1930.8,2349.4],[2041.7,2473.2],[2061.2,2499.2]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[-442.2,2200.5],[-416.2,2154.9]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[2009.1,2538.4],[1989.5,2518.8],[1774.3,2277.7],[1474.3,1997.5],[1252.6,1815.1],[848.2,1482.8],[685.2,1404.7],[567.9,1378.7],[457.0,1378.7],[365.8,1391.8],[189.8,1470.1],[66.0,1561.4],[7.3,1633.2],[-64.3,1744.0],[-175.1,1913.6]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[2087.3,2531.8],[2113.4,2564.4],[2191.7,2655.6],[2380.9,2896.7],[2557.0,3157.4],[2654.9,3379.0],[2667.9,3411.6],[2681.0,3496.4],[2674.6,3633.3],[2642.0,3783.2],[2570.4,3939.7],[2492.2,4031.0],[2355.4,4168.0],[2212.0,4291.9]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[-383.5,2233.1],[-416.1,2298.3],[-494.3,2435.2]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[-357.5,2180.9],[-383.5,2233.1]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[2263.3,2381.8],[2139.5,2486.2],[2087.3,2531.8]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[2745.5,1938.3],[2758.6,2010.0],[2745.5,2042.6],[2693.4,2081.7],[2634.7,2081.7],[2582.6,2081.8]],"z":0.0},{"name":"Tampines St 62","kind":"st62","hw":3.5,"pts":[[-416.2,2154.9],[-377.1,2096.2],[-298.9,1972.3]],"z":0.0}],"hdb":[{"blk":"641C","L":14,"h":42.2,"poly":[[2713.2,2505.4],[3019.6,2674.8],[3052.2,2550.9],[2791.3,2407.6]]},{"blk":"641B","L":14,"h":42.2,"poly":[[2335.1,2609.9],[2419.9,2720.7],[2667.5,2518.5],[2895.6,2218.5],[2797.7,2133.8]]},{"blk":"641","L":2,"h":5.8,"poly":[[2459.0,2714.2],[2622.1,2929.2],[2961.1,2935.6],[3176.2,2883.3],[3084.8,2590.0],[2693.6,2538.1]]},{"blk":"648C","L":15,"h":45.0,"poly":[[620.6,2532.5],[998.8,2773.5],[1194.3,2773.4],[1207.3,2577.9],[640.0,2395.6],[620.5,2441.2]]},{"blk":"648B","L":15,"h":45.0,"poly":[[-31.6,1978.7],[118.5,2258.9],[438.0,2421.8],[555.3,2382.6],[574.8,2343.5],[111.8,1893.9]]},{"blk":"648A","L":15,"h":45.0,"poly":[[131.3,1815.6],[783.2,1821.9],[828.8,1665.4],[528.8,1561.2],[183.4,1665.7],[137.8,1730.9]]},{"blk":"647A","L":15,"h":45.0,"poly":[[274.8,1946.0],[294.3,1998.1],[522.6,2128.4],[685.6,2147.9],[1031.0,2076.0],[1089.7,2004.2],[1096.2,1926.0],[463.8,1900.2]]},{"blk":"647","L":8,"h":23.2,"poly":[[1063.7,2180.3],[1083.3,2278.0],[1357.2,2545.2],[1578.7,2316.9],[1298.3,2043.3],[1207.0,2030.3]]},{"blk":"10","L":9,"h":31.5,"poly":[[1389.9,2688.6],[1481.2,2805.9],[1539.9,2864.5],[1572.5,2864.5],[1735.4,2695.0],[1826.6,2551.5],[1670.0,2382.1],[1389.9,2669.0]]},{"blk":"23","L":12,"h":36.6,"poly":[[-1282.9,2820.2],[-1237.2,2944.1],[-1204.6,2970.1],[-1028.7,2781.0],[-996.1,2728.8],[-1106.9,2644.1]]},{"blk":"21","L":12,"h":36.6,"poly":[[-1107.0,2611.5],[-983.1,2702.8],[-924.4,2637.5],[-800.7,2428.9],[-924.5,2357.2],[-1080.9,2546.3]]},{"blk":"19","L":12,"h":36.6,"poly":[[-1126.7,2226.9],[-878.9,2357.2],[-794.2,2220.3],[-1015.9,2109.5],[-1074.6,2096.5]]},{"blk":"17","L":12,"h":36.6,"poly":[[-1433.2,2064.1],[-1218.0,2200.9],[-1146.3,2213.9],[-1087.7,2083.5],[-1302.8,1959.7],[-1355.0,1940.2]]},{"blk":"15","L":12,"h":36.6,"poly":[[-1909.0,2214.3],[-1804.6,2318.5],[-1635.2,2096.8],[-1609.2,2044.6],[-1733.1,1979.5],[-1778.7,2018.6]]},{"blk":"13","L":12,"h":36.6,"poly":[[-1895.9,2403.3],[-1798.0,2631.4],[-1765.4,2677.0],[-1674.1,2664.0],[-1622.0,2637.9],[-1654.6,2533.6],[-1759.0,2357.6]]},{"blk":"3","L":13,"h":39.4,"poly":[[-2136.7,3224.8],[-1934.5,3472.5],[-1888.8,3505.0],[-1765.0,3381.1],[-2045.5,3120.5]]},{"blk":"1","L":12,"h":36.6,"poly":[[-1784.6,3335.5],[-1673.7,3426.7],[-1432.6,3224.5],[-1400.0,3185.4],[-1478.3,3055.0],[-1745.5,3276.8]]}]}};
+const toW=(p)=>[p[0]*S-W*S/2,p[1]*S-H*S/2];   // plan px -> world x,z
+function shapeOf(pts,holes=[]){const sh=new THREE.Shape(pts.map(p=>{const [x,z]=toW(p);return new THREE.Vector2(x,-z)}));
+ for(const h of holes)sh.holes.push(new THREE.Path(h.map(p=>{const [x,z]=toW(p);return new THREE.Vector2(x,-z)})));return sh}
+function extrude(sh,depth,y0=0){const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,y0,0);return g}
+
+// ---- materials drawn from the sales-gallery model ----
+function rnd(seed){let s=seed;return()=>((s=Math.imul(s^s>>>15,2246822519)^Math.imul(s^s>>>13,3266489917))>>>0)/4294967296}
+function canvasTex(draw,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
+const glassTex=canvasTex(g=>{const r=rnd(7);g.fillStyle='#33383d';g.fillRect(0,0,256,256);
+ for(let fl=0;fl<4;fl++)for(let b=0;b<4;b++){const x=b*64,y=fl*64,k=r();
+  const top=k<.5?'#fff6ea':k<.72?'#f1e6dc':k<.88?'#9fb8cc':'#6d8499',bot=k<.5?'#f6dcc2':k<.72?'#ddd0c5':k<.88?'#7f99ae':'#53687a';
+  const gr=g.createLinearGradient(0,y+6,0,y+58);gr.addColorStop(0,top);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(x+5,y+5,54,50);
+  g.fillStyle='#2a2e32';g.fillRect(x+30,y+5,3,50);g.fillRect(x+5,y+17,54,2);g.fillStyle='#ffffff22';g.fillRect(x+7,y+20,10,34);
+  g.fillStyle='#3a3f44';g.fillRect(x,y+56,64,8);g.fillStyle='#4a5056';g.fillRect(x,y+56,64,1)}},256,256);
+// world-space UVs on extruded walls: one tile = 4 bays (13 m) x 4 storeys; texture v runs from the top
+glassTex.repeat.set(1/13,-1/(4*STOREY));
+const coreTex=canvasTex(g=>{g.fillStyle='#8a8f93';g.fillRect(0,0,64,256);for(let fl=0;fl<4;fl++){g.fillStyle='#5d6266';g.fillRect(26,fl*64+14,12,36);g.fillStyle='#9a9fa3';g.fillRect(0,fl*64+60,64,4)}},64,256);
+coreTex.repeat.set(1/4,-1/(4*STOREY));
+const glassMat=new THREE.MeshStandardMaterial({map:glassTex,roughness:.6,metalness:.15});
+const coreMat=new THREE.MeshStandardMaterial({map:coreTex,roughness:.8});
+// solid white wall with a small window per storey (household shelter, yard and service areas)
+const wallTex=canvasTex(g=>{g.fillStyle='#eeece6';g.fillRect(0,0,128,256);for(let fl=0;fl<4;fl++){const y=fl*64;g.fillStyle='#dcd9d2';g.fillRect(0,y+62,128,2);g.fillStyle='#3a3f44';g.fillRect(84,y+14,22,26);g.fillStyle='#b9c6cf';g.fillRect(86,y+16,18,22)}},128,256);
+wallTex.repeat.set(1/5,-1/(4*STOREY));
+const wallMat=new THREE.MeshStandardMaterial({map:wallTex,roughness:.85});
+const TYPEINFO={D3F:'Type D3F · 4-bedroom flexi · 111 sqm (1,195 sqft) incl. 11 sqm balcony'};
+const roofMat=new THREE.MeshStandardMaterial({color:0x9c9a94,roughness:.95});
+const whiteMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55});
+const darkMat=new THREE.MeshStandardMaterial({color:0x3b3f43,roughness:.7});
+const railMat=new THREE.MeshStandardMaterial({color:0x6b7177,roughness:.35,metalness:.6});
+const balcGlass=new THREE.MeshStandardMaterial({color:0x9fc4d6,roughness:.05,metalness:.1,transparent:true,opacity:.38,depthWrite:false});
+const tintCache={};
+const tintMat=c=>tintCache[c]||(tintCache[c]=new THREE.MeshStandardMaterial({color:c,roughness:.7}));
+
+// ---- pools: water surface with white coping ----
+const waterMat=new THREE.MeshStandardMaterial({color:0x2fb3cf,roughness:.08,metalness:.25,emissive:0x0a3d4a,emissiveIntensity:.35});
+const copingMat=new THREE.MeshStandardMaterial({color:0xf1eee6,roughness:.7});
+for(const p of F.pools){const m=new THREE.Mesh(extrude(shapeOf(p.o,p.h),.18,0),[waterMat,copingMat]);m.receiveShadow=true;scene.add(m)}
+
+// ---- trees: trunk + layered canopy, sized from the plan's canopies ----
+{const n=F.trees.length,r=rnd(11);
+ const trunkG=new THREE.CylinderGeometry(.18,.28,1,6);trunkG.translate(0,.5,0);
+ const crownG=new THREE.IcosahedronGeometry(1,1);
+ const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshStandardMaterial({color:0x6b5440,roughness:1}),n);
+ const crowns=new THREE.InstancedMesh(crownG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true}),n*2);
+ const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),c=new THREE.Color();const greens=[0x4f7d3a,0x5f8f42,0x3f6b33,0x6e9b4a,0x58843c];
+ F.trees.forEach(([x,y,rp],i)=>{const [wx,wz]=toW([x,y]);const R=Math.max(1.2,rp*S*1.05),th=1.6+R*.9+r()*1.2;
+  M.compose(new THREE.Vector3(wx,0,wz),Q.identity(),new THREE.Vector3(1,th,1));trunks.setMatrixAt(i,M);
+  for(let j=0;j<2;j++){const s=R*(j?0.7:1),yy=th+R*(j?0.85:0.25);Q.setFromAxisAngle(new THREE.Vector3(0,1,0),r()*6.3);
+   M.compose(new THREE.Vector3(wx+(r()-.5)*R*.4,yy,wz+(r()-.5)*R*.4),Q,new THREE.Vector3(s,s*.72,s));crowns.setMatrixAt(i*2+j,M);
+   c.setHex(greens[Math.floor(r()*greens.length)]).offsetHSL(0,0,(r()-.5)*.06);crowns.setColorAt(i*2+j,c)}});
+ trunks.castShadow=crowns.castShadow=true;crowns.receiveShadow=true;scene.add(trunks,crowns)}
+
+// ---- stacks ----
+const stacks=[], labels=[], coreMeshes=[];
+const group=new THREE.Group();scene.add(group);
+const CORE_XY={};for(const [b,cxy] of BLOCKS)CORE_XY[b]=cxy;
+for(const id of Object.keys(F.stacks).sort()){
+ const d=F.stacks[id];const g=new THREE.Group();
+ const pts=d.poly.map(toW);let cx=0,cz=0;pts.forEach(p=>{cx+=p[0];cz+=p[1]});cx/=pts.length;cz/=pts.length;
+ const q=d.balc.map(toW);  // q0 corner, q0-q1 along the outer face, q0-q3 along the side face
+ const u=new THREE.Vector3(q[1][0]-q[0][0],0,q[1][1]-q[0][1]),v=new THREE.Vector3(q[3][0]-q[0][0],0,q[3][1]-q[0][1]);
+ const outDir=v.clone().negate().normalize();
+ g.userData={id,block:d.block,c:new THREE.Vector3(cx,0,cz),q,u,v,outDir,shape:shapeOf(d.poly),data:d,bump:d.bump?shapeOf(d.bump):null};
+ group.add(g);stacks.push(g);
+}
+for(const b in F.cores){const m=new THREE.Mesh(new THREE.BufferGeometry(),[roofMat,coreMat]);m.userData.shape=shapeOf(F.cores[b]);m.castShadow=m.receiveShadow=true;scene.add(m);coreMeshes.push(m)}
+for(const [b,cxy] of BLOCKS){
+ const lc=document.createElement('canvas');lc.width=256;lc.height=96;const c2=lc.getContext('2d');
+ c2.fillStyle='#1d2620d9';c2.beginPath();c2.roundRect(8,8,240,80,40);c2.fill();c2.fillStyle='#fff';c2.font='600 48px Overpass,sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText('Blk '+b,128,50);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(lc),depthTest:false}));
+ sp.scale.set(16,6,1);sp.position.copy(P(...cxy));sp.renderOrder=5;scene.add(sp);labels.push(sp);
+}
+let mode='facade', floors=14, inst=[];
+const _M=new THREE.Matrix4(),_Q=new THREE.Quaternion(),_Y=new THREE.Vector3(0,1,0);
+// a box from point a to point b (world x,z), at height y, with height h and thickness t, shifted inwards by off along n
+function edgeBox(list,a,b,y,h,t){const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);_Q.setFromAxisAngle(_Y,-Math.atan2(dz,dx));
+ _M.compose(new THREE.Vector3((a[0]+b[0])/2,y,(a[1]+b[1])/2),_Q,new THREE.Vector3(L,h,t));list.push(_M.clone())}
+function build(){
+ const h=floors*STOREY;
+ for(const g of stacks){for(const c of g.children){c.geometry.dispose()}g.clear()}
+ for(const i of inst){scene.remove(i);i.dispose()}inst=[];
+ const white=[],glass=[],rail=[];
+ for(const g of stacks){
+  const {id,q,u,v,shape}=g.userData;
+  const side=mode==='noise'?tintMat(0xe6e6e0):mode==='plan'?tintMat(planColour(id)):mode==='safety'?tintMat(ZIP.has(id)?0xf2a20c:DOOR.has(id)?0xf07fb4:0xe6e6e0):glassMat;
+  if(mode==='noise'){for(let f=1;f<=floors;f++){const v=NTAB[id][Math.max(f,2)-1][0]-ZIPIL[zip];const sl=new THREE.Mesh(extrude(shape,STOREY,(f-1)*STOREY),[roofMat,noiseMat(v)]);sl.castShadow=sl.receiveShadow=true;sl.userData.stack=g;g.add(sl)}}
+  else{  const body=new THREE.Mesh(extrude(shape,h),[roofMat,side]);body.castShadow=body.receiveShadow=true;body.userData.stack=g;g.add(body);}
+  const dd=g.userData.data;
+  if(g.userData.bump){const bm=new THREE.Mesh(extrude(g.userData.bump,h),[roofMat,mode==='facade'?wallMat:mode==='noise'?tintMat(0xd9d6cf):side]);bm.castShadow=bm.receiveShadow=true;bm.userData.stack=g;g.add(bm)}
+  if(dd.ledges)for(const [a,b] of dd.ledges){const A=toW(a),B=toW(b);for(let f=2;f<=floors;f++)edgeBox(white,A,B,(f-1)*STOREY+.08,.16,.5)}
+  // white pilasters at every corner and a parapet along every edge
+  const pts=(g.userData.bump?shape.getPoints():shape.getPoints()).map(p=>[p.x,-p.y]);
+  pts.forEach((p,i)=>{const n=pts[(i+1)%pts.length];if(Math.hypot(n[0]-p[0],n[1]-p[1])>1.2)edgeBox(white,p,n,h+.6,1.2,.32);
+   _M.compose(new THREE.Vector3(p[0],(h+1.3)/2,p[1]),_Q.identity(),new THREE.Vector3(.45,h+1.3,.45));white.push(_M.clone())});
+  // balcony: slab per floor, glass on the two open sides, rail on top, roof over the top floor
+  const c0=q[0],c1=q[1],c3=q[3],cen=[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2];
+  const ang=-Math.atan2(u.z,u.x),bw=u.length(),bd=v.length();
+  for(let f=2;f<=floors+1;f++){const y=(f-1)*STOREY;
+   _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(cen[0],y+.12,cen[1]),_Q,new THREE.Vector3(bw+.25,.24,bd+.25));white.push(_M.clone());
+   if(f<=floors){edgeBox(glass,c0,c1,y+.8,1.1,.04);edgeBox(rail,c0,c1,y+1.37,.05,.07);if(!g.userData.data.sideWall){edgeBox(glass,c0,c3,y+.8,1.1,.04);edgeBox(rail,c0,c3,y+1.37,.05,.07)}}}
+  if(g.userData.data.sideWall)edgeBox(white,c0,c3,(h+1.2)/2,h+1.2,.25);
+  // balcony corner post
+  _M.compose(new THREE.Vector3(c0[0],(h+1.3)/2,c0[1]),_Q.identity(),new THREE.Vector3(.5,h+1.3,.5));white.push(_M.clone());
+ }
+ const unit=new THREE.BoxGeometry(1,1,1);
+ const mk=(list,mat,sh=true)=>{const im=new THREE.InstancedMesh(unit,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=sh;im.receiveShadow=true;scene.add(im);inst.push(im)};
+ mk(white,whiteMat);mk(rail,railMat);mk(glass,balcGlass,false);
+ for(const c of coreMeshes){c.geometry.dispose();const g2=extrude(c.userData.shape,h+3.5);g2.computeBoundingBox();const ctr=new THREE.Vector3();g2.boundingBox.getCenter(ctr);g2.translate(-ctr.x,0,-ctr.z);g2.scale(.97,1,.97);g2.translate(ctr.x,0,ctr.z);c.geometry=g2}
+ for(const l of labels)if(!l.userData.fixed)l.position.y=h+12;
+ if(sel)showUnit(sel.stack,sel.floor,false);
+}
+
+// ---- facilities (positions from the site plan, names from the developer's facilities list) ----
+const facLabels=[], FAC=[];
+{
+ const g=new THREE.Group();scene.add(g);
+ const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o));
+ const mRoofG=M(0x7fa65a,{roughness:.95}), mTimber=M(0x8a6040), mPost=M(0xf1efe9), mDark=M(0x3b3f43), mThatch=M(0x6e5a3e,{roughness:1,flatShading:true});
+ const add=(m,sh=true)=>{m.castShadow=sh;m.receiveShadow=true;g.add(m);return m};
+ const W2=(p)=>{const [x,z]=toW(p);return new THREE.Vector3(x,0,z)};
+ const yawOf=deg=>-deg*Math.PI/180;      // plan angle (deg, x right / y down) -> three.js yaw
+ function label(name,p,y){const c=document.createElement('canvas');const ctx=c.getContext('2d');ctx.font='600 40px Overpass,sans-serif';
+  const w=Math.ceil(ctx.measureText(name).width)+56;c.width=w;c.height=72;const x=c.getContext('2d');
+  x.fillStyle='#9a7440e6';x.beginPath();x.roundRect(4,4,w-8,64,32);x.fill();x.fillStyle='#fff';x.font='600 40px Overpass,sans-serif';x.textBaseline='middle';x.fillText(name,28,38);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));const s=.034/72;sp.scale.set(w*s,72*s,1);
+  const v=W2(p);sp.position.set(v.x,y,v.z);sp.renderOrder=6;sp.visible=false;scene.add(sp);facLabels.push(sp);FAC.push({name,p,y})}
+ // pavilion: posts + roof slab (green or timber); w x d metres, h to roof
+ function pavilion(p,w,d,h,deg,roof=mRoofG){const o=new THREE.Group();const v=W2(p);o.position.copy(v);o.rotation.y=yawOf(deg);
+  const r=add(new THREE.Mesh(new THREE.BoxGeometry(w+.8,.45,d+.8),[mPost,mPost,roof,mPost,mPost,mPost]));r.position.y=h;o.add(r);
+  const deck=add(new THREE.Mesh(new THREE.BoxGeometry(w,.25,d),mTimber),false);deck.position.y=.12;o.add(deck);
+  for(const sx of[-1,1])for(const sz of[-1,1]){const pst=add(new THREE.Mesh(new THREE.BoxGeometry(.3,h,.3),mPost));pst.position.set(sx*(w/2-.2),h/2,sz*(d/2-.2));o.add(pst)}
+  g.add(o);return o}
+ // round pod: timber ring deck, slim posts, conical thatch roof
+ function pod(p,r,h,raised=0){const v=W2(p);
+  if(raised){for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const s=add(new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,raised,6),mDark));s.position.set(v.x+Math.cos(a)*r*.7,raised/2,v.z+Math.sin(a)*r*.7)}}
+  const deck=add(new THREE.Mesh(new THREE.CylinderGeometry(r,r,.3,24),mTimber));deck.position.set(v.x,raised+.15,v.z);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const s=add(new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,h,6),mPost));s.position.set(v.x+Math.cos(a)*(r-.3),raised+h/2,v.z+Math.sin(a)*(r-.3))}
+  const roof=add(new THREE.Mesh(new THREE.ConeGeometry(r+.9,h*.7,10),mThatch));roof.position.set(v.x,raised+h+h*.35,v.z)}
+
+ // Recreational tennis court (39): court, surround, net, 3.6 m fence
+ {const C=[[823,323],[713,215],[763,164],[873,272]].map(W2);const cen=C[0].clone().add(C[2]).multiplyScalar(.5);
+  const L=C[0].distanceTo(C[1]),Wd=C[1].distanceTo(C[2]),yaw=-Math.atan2(C[1].z-C[0].z,C[1].x-C[0].x);
+  const t=canvasTex(x=>{x.fillStyle='#2f7f5f';x.fillRect(0,0,512,256);const s=512/36.6;x.translate(256,128);x.fillStyle='#4f9c6b';x.fillRect(-11.885*s,-5.485*s,23.77*s,10.97*s);
+   x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(-11.885*s,-5.485*s,23.77*s,10.97*s);x.strokeRect(-11.885*s,-4.115*s,23.77*s,8.23*s);
+   x.beginPath();x.moveTo(-6.4*s,-4.115*s);x.lineTo(-6.4*s,4.115*s);x.moveTo(6.4*s,-4.115*s);x.lineTo(6.4*s,4.115*s);x.moveTo(-6.4*s,0);x.lineTo(6.4*s,0);x.stroke()},512,256);
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  const o=new THREE.Group();o.position.copy(cen);o.rotation.y=yaw;g.add(o);
+  const surf=new THREE.Mesh(new THREE.PlaneGeometry(36.6,18.3),new THREE.MeshStandardMaterial({map:t,roughness:.9}));surf.rotation.x=-Math.PI/2;surf.position.y=.22;surf.receiveShadow=true;o.add(surf);
+  const net=add(new THREE.Mesh(new THREE.BoxGeometry(.05,.95,12.8),new THREE.MeshStandardMaterial({color:0x1d1f22,transparent:true,opacity:.7})),false);net.position.y=.5;o.add(net);
+  const fm=new THREE.MeshStandardMaterial({color:0x26302b,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+  for(const [x,z,w,r] of [[0,9.15,36.6,0],[0,-9.15,36.6,0],[18.3,0,18.3,1],[-18.3,0,18.3,1]]){const f=new THREE.Mesh(new THREE.PlaneGeometry(w,3.6),fm);f.position.set(x,1.8,z);if(r)f.rotation.y=Math.PI/2;o.add(f)}
+  for(let i=-6;i<=6;i++)for(const z of[-9.15,9.15]){const pp=add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,3.6,5),mDark));pp.position.set(i*3.05,1.8,z);o.add(pp)}
+  label('Tennis Court',[793,243],8)}
+
+ // Clubhouse: curved 2-storey building, glass walls, roof garden (gym + 3 function rooms on L2)
+ {const pts=[[705,335],[785,370],[750,415],[725,450],[710,500],[675,535],[610,550],[560,550],[555,490],[650,490],[665,450],[675,390]];
+  const sh=shapeOf(pts),h=9.5;
+  const glassT=glassTex.clone();glassT.needsUpdate=true;glassT.repeat.set(1/13,-1/(4*STOREY));
+  const cm=add(new THREE.Mesh(extrude(sh,h),[mRoofG,new THREE.MeshStandardMaterial({map:glassT,roughness:.3,metalness:.3})]));
+  const slab=add(new THREE.Mesh(extrude(sh,.4,4.6),[mPost,mPost]));
+  const P2=pts.map(toW);P2.forEach((a,i)=>{const b=P2[(i+1)%P2.length];const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);
+   const e=add(new THREE.Mesh(new THREE.BoxGeometry(L,1,.35),mPost));e.position.set((a[0]+b[0])/2,h+.4,(a[1]+b[1])/2);e.rotation.y=-Math.atan2(dz,dx)});
+  label('Clubhouse · Gym & Function Rooms',[668,445],14)}
+
+ // pods, pavilions and dining
+ pod([915,361],4,3);pod([924,463],4,3);label('Lazy Pods',[920,412],9);
+ pod([1031,450],4.5,3.2,2.5);label('Treehouse Pod',[1031,450],11);
+ pavilion([705,275],9,5,3.4,45);label('Party Pavilions',[705,275],8);
+ pavilion([535,941],6,12,3.6,-18);pavilion([650,900],6,12,3.6,-18);label('Water Stream Pavilions',[592,920],8);
+ label('Forest Grove',[594,919],4);
+ pavilion([1236,700],10,6,3.6,62);label('Family BBQ Pavilion',[1236,700],8);
+ pavilion([1262,782],10,6,3.6,80);label('Alfresco Pavilion',[1262,782],8);
+ pavilion([1318,918],10,6,3.6,118);label('Waterfront Dining Pavilion',[1318,918],8);
+ pod([258,481],4.5,3.4);label('Forest Villa Dining',[258,481],9);
+ pod([357,474],4.5,3.4);label('Forest Gourmet Dining',[357,474],9);
+ // rock climbing wall (23)
+ {const pts=[[1266,705],[1282,728],[1300,752],[1322,785]].map(toW);
+  const rt=canvasTex(x=>{x.fillStyle='#5f7480';x.fillRect(0,0,128,128);const cs=['#e8453c','#f2c84b','#3fa9f5','#7bd36b','#f08bd0'];for(let i=0;i<60;i++){x.fillStyle=cs[i%5];x.beginPath();x.arc(Math.random()*128,Math.random()*128,3+Math.random()*3,0,7);x.fill()}},128,128);
+  rt.repeat.set(1,1);const rm=new THREE.MeshStandardMaterial({map:rt,roughness:.9});
+  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);const w=add(new THREE.Mesh(new THREE.BoxGeometry(L+.2,7,.8),rm));w.position.set((a[0]+b[0])/2,3.5,(a[1]+b[1])/2);w.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0])}
+  label('Rock Climbing Wall',[1294,745],10)}
+ // adventure playground (64): towers, bridges, slide
+ {const v=W2([168,464]),cols=[0xe8453c,0xf2c84b,0x3fa9f5];
+  for(let i=0;i<3;i++){const tw=add(new THREE.Mesh(new THREE.BoxGeometry(2.4,4+i,2.4),M(cols[i])));tw.position.set(v.x-5+i*5,(4+i)/2,v.z+(i%2?2:-2))}
+  const br=add(new THREE.Mesh(new THREE.BoxGeometry(10,.3,1.2),mTimber));br.position.set(v.x,4,v.z);
+  const sl=add(new THREE.Mesh(new THREE.BoxGeometry(1,.2,6),M(0xf2c84b)));sl.position.set(v.x+6,2.6,v.z+4);sl.rotation.x=-.7;
+  label('Adventure Playground',[168,464],9)}
+ // main drop-off: curved canopy, edges fitted to the site plan as smooth curves
+ {const ring=[[697.9, 1239.9], [701.4, 1237.0], [704.6, 1233.8], [707.6, 1230.4], [710.3, 1226.7], [712.8, 1222.9], [715.1, 1218.8], [717.0, 1214.7], [718.7, 1210.3], [720.1, 1205.9], [721.2, 1201.4], [722.1, 1196.8], [722.6, 1192.1], [722.8, 1187.4], [722.7, 1182.8], [722.4, 1178.1], [721.8, 1173.4], [720.8, 1168.8], [719.7, 1164.3], [718.2, 1159.9], [716.5, 1155.5], [714.6, 1151.3], [712.4, 1147.2], [710.0, 1143.3], [707.4, 1139.5], [704.6, 1135.9], [701.6, 1132.5], [698.4, 1129.2], [695.1, 1126.2], [691.7, 1123.3], [688.1, 1120.7], [684.4, 1118.2], [680.6, 1116.0], [676.8, 1114.0], [672.8, 1112.2], [668.9, 1110.7], [664.9, 1109.3], [660.8, 1108.2], [656.8, 1107.3], [652.7, 1106.6], [648.7, 1106.0], [644.7, 1105.7], [640.7, 1105.6], [636.8, 1105.7], [632.9, 1105.9], [629.1, 1106.3], [625.3, 1106.9], [621.6, 1107.7], [618.0, 1108.5], [614.5, 1109.6], [611.1, 1110.7], [607.8, 1112.0], [604.6, 1113.4], [601.4, 1114.8], [598.4, 1116.4], [595.4, 1118.1], [592.6, 1119.9], [589.8, 1121.7], [587.2, 1123.6], [584.6, 1125.5], [582.1, 1127.5], [579.7, 1129.6], [577.4, 1131.7], [575.1, 1133.9], [572.9, 1136.1], [570.8, 1138.3], [568.8, 1140.6], [566.7, 1142.9], [564.8, 1145.2], [562.9, 1147.6], [561.0, 1150.0], [559.2, 1152.5], [557.4, 1155.0], [555.6, 1157.6], [553.9, 1160.2], [552.2, 1162.9], [550.5, 1165.7], [548.8, 1168.5], [547.2, 1171.4], [545.6, 1174.4], [544.0, 1177.5], [542.4, 1180.7], [540.9, 1184.0], [539.4, 1187.5], [537.9, 1191.1], [536.5, 1194.8], [535.1, 1198.6], [533.8, 1202.7], [532.6, 1206.8], [531.4, 1211.2], [541.9, 1208.4], [543.5, 1204.4], [545.1, 1200.7], [546.8, 1197.1], [548.5, 1193.8], [550.2, 1190.6], [552.0, 1187.6], [553.7, 1184.7], [555.5, 1182.0], [557.3, 1179.4], [559.1, 1177.0], [560.9, 1174.6], [562.7, 1172.4], [564.5, 1170.3], [566.3, 1168.3], [568.0, 1166.3], [569.8, 1164.5], [571.6, 1162.7], [573.3, 1161.0], [575.1, 1159.4], [576.8, 1157.8], [578.6, 1156.3], [580.4, 1154.9], [582.1, 1153.5], [583.9, 1152.1], [585.7, 1150.8], [587.5, 1149.6], [589.4, 1148.4], [591.2, 1147.2], [593.1, 1146.1], [595.0, 1145.1], [597.0, 1144.1], [598.9, 1143.1], [600.9, 1142.2], [603.0, 1141.4], [605.0, 1140.7], [607.1, 1140.0], [609.2, 1139.3], [611.4, 1138.8], [613.6, 1138.3], [615.8, 1137.8], [618.0, 1137.5], [620.3, 1137.3], [622.6, 1137.1], [624.9, 1137.0], [627.2, 1137.1], [629.6, 1137.2], [631.9, 1137.4], [634.3, 1137.7], [636.7, 1138.1], [639.0, 1138.6], [641.4, 1139.3], [643.8, 1140.0], [646.1, 1140.8], [648.4, 1141.8], [650.7, 1142.8], [652.9, 1144.0], [655.2, 1145.3], [657.3, 1146.7], [659.5, 1148.2], [661.5, 1149.8], [663.6, 1151.5], [665.5, 1153.3], [667.4, 1155.2], [669.2, 1157.2], [671.0, 1159.3], [672.6, 1161.5], [674.2, 1163.7], [675.7, 1166.1], [677.1, 1168.5], [678.3, 1171.1], [679.5, 1173.7], [680.6, 1176.3], [681.6, 1179.1], [682.4, 1181.9], [683.2, 1184.7], [683.8, 1187.7], [684.3, 1190.6], [684.7, 1193.6], [685.0, 1196.7], [685.1, 1199.8], [685.2, 1202.9], [685.1, 1206.1], [684.8, 1209.2], [684.5, 1212.4], [684.0, 1215.7], [683.3, 1218.9], [682.6, 1222.2], [681.7, 1225.4], [680.7, 1228.7]],H=5.2;
+  add(new THREE.Mesh(extrude(shapeOf(ring),.55,H),[mPost,mPost]));
+  add(new THREE.Mesh(extrude(shapeOf(ring),.35,H-.35),[mDark,mDark]));
+  for(const p of [[706.6, 1225.2], [687.7, 1217.2], [718.6, 1191.9], [688.3, 1190.8], [712.7, 1156.8], [680.9, 1167.2], [692.0, 1128.7], [666.7, 1149.0], [662.9, 1112.7], [648.1, 1137.4], [632.2, 1109.8], [627.9, 1133.2], [606.9, 1126.4], [587.6, 1136.8], [571.7, 1150.8], [557.5, 1168.0], [544.0, 1190.8]]){const [x,z]=toW(p);const c=add(new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,H,10),mPost));c.position.set(x,H/2,z)}
+  const [ix,iz]=toW([614,1185]);const isl=add(new THREE.Mesh(new THREE.CylinderGeometry(3,3,.35,28),M(0x6f7477)));isl.position.set(ix,.35,iz);
+  label('Main Drop-off · Grand Lobby',[626,1110],10)}
+ // guardhouse: flat gantry roof over the entrance (same white roof and dark fascia as the drop-off canopy)
+ {const C=[[500,1240],[637,1254],[633,1290],[498,1276]];const H=4.6;
+  add(new THREE.Mesh(extrude(shapeOf(C),.55,H),[mPost,mPost]));
+  add(new THREE.Mesh(extrude(shapeOf(C),.35,H-.35),[mDark,mDark]));
+  const P=C.map(toW),lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  for(const t of [0.04,0.36,0.64,0.96])for(const e of [lerp(P[0],P[1],t),lerp(P[3],P[2],t)]){
+   const c=add(new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,H,10),mPost));c.position.set(e[0],H/2,e[1])}
+  const mid=lerp(lerp(P[0],P[1],.5),lerp(P[3],P[2],.5),.5),yaw=-Math.atan2(P[1][1]-P[0][1],P[1][0]-P[0][0]);
+  const gl=new THREE.MeshStandardMaterial({color:0x9fc4d6,roughness:.1,metalness:.2});
+  const booth=add(new THREE.Mesh(new THREE.BoxGeometry(4,3,2.6),[mPost,mPost,mPost,mPost,gl,gl]));
+  booth.position.set(mid[0],1.5,mid[1]);booth.rotation.y=yaw;
+  label('Guardhouse',[566,1265],7)}
+
+ // pools and lawns: labels only (water already modelled)
+ label('50m Lap Pool',[230,1015],3);label('Forest Pool',[867,443],3);label('Family Pool',[682,582],3);
+ label('Kids Pool',[688,309],3);label('Tranquil Water Garden',[1265,850],3);label('Forest Creek',[700,770],3);
+ label('Yoga Lawn',[520,1240],3);label('Putting Green',[123,663],3);label('Play Lawn',[143,546],3);label('Family Lawn',[1165,650],3);
+}
+
+// ---- TPE: two curved carriageways (from OpenStreetMap), 3 lanes each, moving traffic ----
+const tpe={};
+NOISE.setRoads(F.nb.roads);
+{const CW=11.5, lanes=[-3.8,0,3.8];
+ const tex=canvasTex(g=>{ // u: 12 m along the road, v: one 11.5 m carriageway with shoulders
+  g.fillStyle='#5b5f63';g.fillRect(0,0,128,128);const m=v=>v/CW*128;
+  g.fillStyle='#6a6e72';g.fillRect(0,0,128,m(.8));g.fillRect(0,128-m(.8),128,m(.8));
+  g.fillStyle='#f2f2ee';for(const v of [.8,CW-.8])g.fillRect(0,m(v)-1,128,2);
+  g.fillStyle='#e9e9e4';for(const v of [4.1,7.4])g.fillRect(0,m(v)-1,40,2);
+  for(let i=0;i<2500;i++){g.fillStyle=Math.random()<.5?'#00000010':'#ffffff0c';g.fillRect(Math.random()*128,Math.random()*128,1,1)}},128,128);
+ const roadMat=new THREE.MeshStandardMaterial({map:tex,roughness:.9,side:THREE.DoubleSide}),vergeMat=new THREE.MeshStandardMaterial({color:0x9fbf7a,roughness:1,side:THREE.DoubleSide});
+ const paths=F.nb.roads.filter(r=>r.kind!=='st62').map(r=>{const P=r.pts.map(p=>{const [x,z]=toW(p);return new THREE.Vector2(x,z)});const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+P[i].distanceTo(P[i-1]));return {P,cum,L:cum[cum.length-1]}});
+ function ribbon(path,w,y,mat,uScale){const pos=[],uv=[],idx=[];const P=path.P;
+  for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],d=b.clone().sub(a).normalize(),n=new THREE.Vector2(-d.y,d.x);
+   pos.push(P[i].x+n.x*w/2,y,P[i].y+n.y*w/2,P[i].x-n.x*w/2,y,P[i].y-n.y*w/2);uv.push(path.cum[i]/uScale,1,path.cum[i]/uScale,0);
+   if(i)idx.push(2*i-2,2*i,2*i-1,2*i-1,2*i,2*i+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m}
+ // the TPE runs on an embankment about 4 m above the estate: flat top, grass side slopes about 1:2
+ const RZ=4,embMat=new THREE.MeshStandardMaterial({color:0x8fb36a,roughness:1,side:THREE.DoubleSide});
+ function embank(path){const pos=[],idx=[],P=path.P,top=CW/2+2.5,foot=top+2*RZ;
+  for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],d=b.clone().sub(a).normalize(),n=new THREE.Vector2(-d.y,d.x);
+   for(const [o,y] of [[foot,.15],[top,RZ],[-top,RZ],[-foot,.15]])pos.push(P[i].x+n.x*o,y,P[i].y+n.y*o);
+   if(i){const k=4*i,j=k-4;for(let q=0;q<3;q++)idx.push(j+q,k+q,j+q+1,j+q+1,k+q,k+q+1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,embMat);m.receiveShadow=true;m.castShadow=true;scene.add(m)}
+ for(const p of paths){embank(p);ribbon(p,CW,RZ+.08,roadMat,12)}
+ // Tampines St 62: one lane each way (no traffic animation)
+ {const stMat=new THREE.MeshStandardMaterial({color:0x6b6f73,roughness:.9,side:THREE.DoubleSide});
+  for(const r of F.nb.roads.filter(r=>r.kind==='st62')){const P=r.pts.map(p=>{const [x,z]=toW(p);return new THREE.Vector2(x,z)});const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+P[i].distanceTo(P[i-1]));ribbon({P,cum},7.5,.26,stMat,12)}}
+ function at(p,s){let i=1;while(i<p.cum.length-1&&p.cum[i]<s)i++;const t=(s-p.cum[i-1])/(p.cum[i]-p.cum[i-1]);const a=p.P[i-1],b=p.P[i];
+  return {x:a.x+(b.x-a.x)*t,z:a.y+(b.y-a.y)*t,ang:Math.atan2(b.y-a.y,b.x-a.x)}}
+ // street lights every 40 m along the outer edge of each carriageway
+ const poleG=new THREE.CylinderGeometry(.09,.12,11,6);poleG.translate(0,5.5,0);const lights=[];
+ for(const p of paths)for(let s=0;s<p.L;s+=40){const q=at(p,s);lights.push([q.x-Math.sin(q.ang)*(CW/2+1),q.z+Math.cos(q.ang)*(CW/2+1)])}
+ const poles=new THREE.InstancedMesh(poleG,new THREE.MeshStandardMaterial({color:0x8d9399,metalness:.5,roughness:.4}),lights.length);
+ const M=new THREE.Matrix4();lights.forEach((l,i)=>{M.makeTranslation(l[0],RZ,l[1]);poles.setMatrixAt(i,M)});scene.add(poles);
+ // traffic on the 3 km nearest the estate; both carriageways run in the order of their points
+ const per=45,r=rnd(5),carG=new THREE.BoxGeometry(4.4,1.45,1.8);carG.translate(0,.95,0);const lorryG=new THREE.BoxGeometry(11,3.2,2.5);lorryG.translate(0,1.9,0);
+ const cols=[0xf4f4f2,0x1d1f22,0xb7bcc2,0x6d7378,0x9a1f1f,0x23446e,0xe9e4d8],n=paths.length*lanes.length*per;
+ const cars=new THREE.InstancedMesh(carG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.4}),n);
+ const lorries=new THREE.InstancedMesh(lorryG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}),n);
+ const veh=[],col=new THREE.Color(),hide=new THREE.Matrix4().makeScale(0,0,0);
+ paths.forEach((p,pi)=>{const s0=p.L/2-1500,s1=p.L/2+1500;lanes.forEach((o,li)=>{for(let i=0;i<per;i++){const heavy=li===0?r()<.3:r()<.05,idx=(pi*lanes.length+li)*per+i;
+  veh.push({p,o,s0,s1,s:s0+r()*(s1-s0),v:(heavy?22:24+r()*6)*(li===2?1.12:1),heavy,idx});
+  col.setHex(heavy?[0xd8d4cc,0x2f5d8a,0xb33a2b][Math.floor(r()*3)]:cols[Math.floor(r()*cols.length)]);(heavy?lorries:cars).setColorAt(idx,col)}})});
+ for(let i=0;i<n;i++){cars.setMatrixAt(i,hide);lorries.setMatrixAt(i,hide)}
+ cars.castShadow=lorries.castShadow=true;scene.add(cars,lorries);
+ const Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1);
+ tpe.update=dt=>{for(const v of veh){v.s+=v.v*dt;if(v.s>v.s1)v.s-=v.s1-v.s0;const q=at(v.p,v.s);
+   Q.setFromAxisAngle(Y,-q.ang);V.set(q.x-Math.sin(q.ang)*v.o,RZ+.08,q.z+Math.cos(q.ang)*v.o);M.compose(V,Q,ONE);(v.heavy?lorries:cars).setMatrixAt(v.idx,M)}
+  cars.instanceMatrix.needsUpdate=lorries.instanceMatrix.needsUpdate=true};
+}
+
+// ---- neighbours: Tenet EC (11 blocks, 15 storeys) and Tampines 230kV substation, outlines from OpenStreetMap ----
+const TEN_H=15*3.15+1.5;
+{const nbLabel=(text,p,y)=>{const c=document.createElement('canvas');const x0=c.getContext('2d');x0.font='600 40px Overpass,sans-serif';const w=Math.ceil(x0.measureText(text).width)+56;
+  c.width=w;c.height=72;const x=c.getContext('2d');x.fillStyle='#3d4a55d9';x.beginPath();x.roundRect(4,4,w-8,64,32);x.fill();x.fillStyle='#fff';x.font='600 40px Overpass,sans-serif';x.textBaseline='middle';x.fillText(text,28,38);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,sizeAttenuation:false}));const s=.032/72;sp.scale.set(w*s,72*s,1);
+  const [px,pz]=toW(p);sp.position.set(px,y,pz);sp.renderOrder=5;sp.userData.fixed=true;scene.add(sp);labels.push(sp)};
+ const tg=glassTex.clone();tg.needsUpdate=true;tg.repeat.set(1/13,-1/(4*3.15));
+ const tMat=new THREE.MeshStandardMaterial({map:tg,color:0xe4ddd2,roughness:.65});
+ for(const t of F.nb.tenet){const m=new THREE.Mesh(extrude(shapeOf(t.poly),TEN_H),[roofMat,tMat]);m.castShadow=m.receiveShadow=true;scene.add(m)}
+ const ctr=F.nb.tenet.map(t=>t.poly.reduce((a,b)=>[a[0]+b[0]/t.poly.length,a[1]+b[1]/t.poly.length],[0,0]));
+ nbLabel('Tenet (neighbouring EC)',ctr.reduce((a,b)=>[a[0]+b[0]/ctr.length,a[1]+b[1]/ctr.length],[0,0]),TEN_H+14);
+ const sMat=new THREE.MeshStandardMaterial({color:0xcfccc4,roughness:.85});
+ const site=new THREE.Mesh(extrude(shapeOf(F.nb.subSite),.12,.2),[new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:1}),sMat]);site.receiveShadow=true;scene.add(site);
+ for(const b of F.nb.sub){const m=new THREE.Mesh(extrude(shapeOf(b.poly),b.h),[roofMat,sMat]);m.castShadow=m.receiveShadow=true;scene.add(m)}
+ // HDB blocks, car park and nursing home across Tampines St 62
+ {const ht=canvasTex(g=>{g.fillStyle='#f1eee8';g.fillRect(0,0,128,128);for(let fl=0;fl<4;fl++){const y=fl*32;g.fillStyle='#d8d3ca';g.fillRect(0,y+29,128,3);
+   for(let b=0;b<4;b++){g.fillStyle='#4a545e';g.fillRect(b*32+6,y+9,20,14);g.fillStyle='#8fa2b2';g.fillRect(b*32+8,y+11,16,4)}}},128,128);
+  ht.repeat.set(1/12,-1/(4*2.8));const hMat=new THREE.MeshStandardMaterial({map:ht,color:0xf3efe6,roughness:.8});
+  for(const b of F.nb.hdb){const m=new THREE.Mesh(extrude(shapeOf(b.poly),b.h),[roofMat,b.L<9&&b.blk!=='10'?sMat:hMat]);m.castShadow=m.receiveShadow=true;scene.add(m)}
+  const near=F.nb.hdb.filter(b=>/^64[78]/.test(b.blk)),cc=near.flatMap(b=>b.poly);
+  nbLabel('HDB blocks (Tampines St 62)',cc.reduce((a,b)=>[a[0]+b[0]/cc.length,a[1]+b[1]/cc.length],[0,0]),56)}
+ nbLabel('Tampines Substation 230kV',F.nb.sub[0].poly.reduce((a,b)=>[a[0]+b[0]/4,a[1]+b[1]/4],[0,0]),24)}
+
+// ---- noise estimate on the selected balcony ----
+// assumed two-way traffic per period: TPE, and Tampines St 62 (local road with buses to the interchange)
+const TRAFFIC={peak:{tpe:{q:6000,V:80,p:10},st62:{q:600,V:45,p:12}},day:{tpe:{q:4000,V:85,p:10},st62:{q:400,V:45,p:12}},night:{tpe:{q:1200,V:90,p:12},st62:{q:100,V:50,p:10}}};
+function noiseObstacles(){const o=[];for(const k in F.stacks){const s=F.stacks[k];o.push({poly:s.poly,h:NOISE.BLDG_H,id:k});if(s.bump)o.push({poly:s.bump,h:NOISE.BLDG_H,id:k})}
+ for(const b in F.cores)o.push({poly:F.cores[b],h:14*STOREY+3.5,id:'core'+b});
+ for(const t of F.nb.tenet)o.push({poly:t.poly,h:TEN_H,id:'tenet'+t.blk});F.nb.sub.forEach((b,i)=>o.push({poly:b.poly,h:b.h,id:'sub'+i}));
+ for(const b of F.nb.hdb)o.push({poly:b.poly,h:b.h,id:'hdb'+b.blk});return o}
+const NOBS=noiseObstacles();
+// peak-hour LAeq for every stack and storey [with reflections, direct only], computed with the same model
+const NTAB={"10":[[67.1,67,50.1],[67.9,67.8,51.1],[68.2,68.1,51.6],[68.5,68.4,51.9],[68.7,68.6,52.1],[68.8,68.7,52.2],[68.9,68.8,51.8],[68.9,68.8,51.3],[68.9,68.9,50.7],[68.9,68.8,50.3],[68.9,68.8,49.7],[68.8,68.7,49.1],[68.6,68.6,48.6],[68.5,68.5,48.4]],"11":[[67.4,67.4,38.5],[67.9,67.9,38.5],[68.3,68.3,38.4],[68.5,68.5,38.4],[68.7,68.7,38.4],[68.9,68.9,38.3],[69,69,38.3],[69,69,38.2],[68.9,68.9,38.2],[68.7,68.7,38.1],[68.6,68.6,38.1],[68.4,68.4,38],[68.2,68.2,38],[67.9,67.9,38.1]],"12":[[67.7,67.7,37.2],[68.2,68.2,37.2],[68.6,68.6,37.2],[68.8,68.8,37.2],[69,69,37.2],[69.2,69.2,37.1],[69.3,69.3,37.1],[69.2,69.2,37.1],[69.1,69.1,37],[68.9,68.9,37],[68.7,68.7,37],[68.5,68.5,36.9],[68.2,68.2,36.9],[68,68,36.9]],"13":[[61.5,60.4,54.8],[62.1,60.9,55.9],[62.4,61.2,56.3],[62.7,61.4,56.6],[62.8,61.6,56.7],[62.9,61.7,56.7],[62.9,61.9,56.4],[62.9,62,55.9],[63,62.1,55.8],[63,62.1,55.7],[62.8,61.9,55.5],[62.7,61.8,55.3],[62.4,61.5,55.1],[62.3,61.4,54.9]],"14":[[63.1,62.6,53.6],[63.7,63.1,54.8],[64,63.4,55.3],[64.3,63.6,55.7],[64.4,63.8,55.6],[64.5,64,55.4],[64.6,64.1,54.8],[64.6,64.2,54],[64.6,64.3,53.3],[64.7,64.4,52.7],[64.7,64.4,52.2],[64.6,64.4,51.8],[64.5,64.2,51.4],[64.3,64.1,51]],"15":[[61.7,61.7,40.8],[62.1,62,41.1],[62.3,62.3,41.3],[62.5,62.5,41.3],[62.6,62.6,41.4],[62.7,62.7,41.4],[62.8,62.8,41.4],[62.6,62.6,41.4],[62.3,62.2,41.4],[62,62,41.4],[62,61.9,41.4],[61.9,61.9,41.4],[61.8,61.8,41.3],[61.9,61.8,41.4]],"16":[[63.8,63.7,39.5],[64.2,64.2,39.5],[64.6,64.6,39.4],[64.8,64.8,39.4],[65,65,39.3],[65.1,65.1,39.3],[65.3,65.3,39.2],[65.4,65.4,39.1],[65.4,65.4,39.1],[65.1,65.1,39],[64.7,64.7,38.9],[64.5,64.5,38.9],[64.4,64.4,38.8],[64.3,64.3,38.8]],"17":[[61.6,54.7,60.7],[62.6,55,61.8],[63.1,55.1,62.3],[63.3,55.2,62.6],[63.3,55.3,62.5],[63.2,55.4,62.4],[62.7,55.5,61.8],[62.4,55.5,61.4],[61.9,55.6,60.8],[61.6,55.6,60.3],[61.2,55.7,59.8],[61,55.8,59.4],[60.9,56,59.1],[60.8,56.5,58.8]],"18":[[62.8,56.9,61.5],[63.7,57.2,62.6],[64.2,57.5,63.1],[64.4,57.7,63.4],[64.3,57.8,63.2],[64.1,58,62.9],[63.6,58.1,62.1],[63.1,58.2,61.5],[62.8,58.2,60.9],[62.4,58.3,60.3],[62.2,58.4,59.9],[62.1,58.5,59.5],[62,58.6,59.2],[61.9,58.8,58.9]],"19":[[59.8,59.7,42.7],[60.2,60.2,42.6],[60.5,60.5,42.5],[60.7,60.7,42.4],[60.9,60.8,42.2],[61,61,42],[61.2,61.1,41.9],[61.3,61.2,41.8],[61.3,61.3,41.7],[61.4,61.4,41.6],[61.4,61.3,41.6],[61.1,61,41.5],[60.8,60.8,41.4],[60.9,60.9,41.4]],"20":[[59.2,59.1,42],[59.6,59.5,41.9],[59.9,59.8,41.9],[60.1,60.1,41.8],[60.3,60.3,41.5],[60.5,60.5,41.3],[61,60.9,41.2],[61.4,61.3,41.2],[61.5,61.4,41.1],[61.4,61.4,41],[61.2,61.1,40.9],[60.7,60.6,40.8],[60.3,60.3,40.8],[60.2,60.2,40.7]],"21":[[64.3,57.1,63.3],[65.3,57.5,64.5],[65.6,57.7,64.8],[65.5,57.9,64.7],[65.2,58.1,64.2],[64.5,58.2,63.3],[63.9,58.4,62.5],[63.5,58.5,61.8],[63.2,58.6,61.3],[62.9,58.7,60.8],[62.7,58.7,60.4],[62.5,58.8,60.1],[62.3,58.8,59.8],[62.2,59,59.5]],"22":[[64.9,58.3,63.8],[65.8,58.8,64.9],[66.1,59.1,65.2],[65.8,59.3,64.7],[65.3,59.5,64],[64.5,59.6,62.7],[63.9,59.8,61.7],[63.5,59.9,61],[63.2,60,60.5],[63.1,60.1,60],[63,60.2,59.7],[62.9,60.2,59.4],[62.8,60.3,59.2],[62.7,60.4,58.9]],"23":[[54.3,51.7,50.8],[54.4,51.7,51.2],[54.3,51.7,50.9],[54.1,51.7,50.4],[54,51.7,50.1],[53.8,51.7,49.8],[53.8,51.7,49.6],[53.7,51.6,49.4],[53.5,51.6,49],[53.5,51.6,48.8],[53.4,51.6,48.6],[53.4,51.7,48.5],[53.8,52.3,48.3],[54.7,53.7,47.8]],"24":[[57.6,57.5,43.2],[58,57.8,43.2],[58.2,58.1,43.1],[58.4,58.3,43],[58.6,58.5,42.8],[58.7,58.6,42.5],[58.8,58.7,42.4],[58.9,58.8,42.3],[59,58.9,42.2],[59.1,59,42.2],[59.1,59.1,42.1],[59.2,59.1,42],[59.4,59.3,41.9],[59.5,59.4,41.9]],"25":[[66.2,57.8,65.5],[67.2,58.2,66.6],[67.4,58.6,66.8],[66.3,58.8,65.4],[65.5,59,64.4],[64.5,59.1,63.1],[63.9,59.3,62],[63.5,59.4,61.4],[63.3,59.5,61],[63.2,59.6,60.7],[63.1,59.7,60.4],[63,59.7,60.2],[62.9,59.8,60],[62.9,60,59.8]],"26":[[66.4,57.3,65.9],[67.4,57.7,66.9],[67.6,58,67.1],[66,58.2,65.2],[65.5,58.4,64.6],[64.2,58.5,62.8],[63.6,58.7,62],[63.3,58.8,61.4],[63.1,58.9,61],[63,59,60.7],[62.9,59.1,60.5],[62.8,59.2,60.3],[62.7,59.3,60.1],[62.7,59.4,59.9]],"27":[[57.3,55.6,52.3],[57.9,55.9,53.5],[58.2,56.2,53.9],[58.4,56.4,54.2],[58.6,56.5,54.3],[58.6,56.6,54.3],[58.7,56.8,54.3],[58.7,56.8,54.2],[58.7,56.9,54.1],[58.7,57,53.9],[58.7,57.1,53.8],[58.4,57.2,52.4],[58.5,57.4,52],[58.5,57.7,50.5]],"28":[[56.8,55.3,51.3],[57.3,55.7,52.3],[57.6,55.9,52.6],[57.7,56.1,52.8],[57.8,56.2,52.7],[57.8,56.3,52.5],[57.8,56.4,52.3],[57.9,56.5,52.1],[57.9,56.6,51.9],[57.9,56.7,51.8],[57.9,56.7,51.7],[57.8,56.8,50.9],[57.9,57,50.6],[57.9,57.2,50]],"29":[[58,54.7,55.3],[58.6,55,56.1],[58.8,55.1,56.3],[58.7,55.2,56.1],[58.7,55.3,56.1],[58.7,55.4,56],[58.6,55.5,55.8],[58.5,55.5,55.5],[58.5,55.6,55.3],[58.1,55.6,54.4],[57.9,55.7,53.9],[57.7,55.7,53.2],[57.6,55.9,52.6],[57.7,56.4,52.1]],"30":[[59.6,56.4,56.8],[60.4,56.7,57.9],[60.7,56.9,58.3],[60.9,57.1,58.5],[60.9,57.3,58.5],[61,57.4,58.5],[61,57.5,58.5],[61,57.6,58.3],[61,57.7,58.3],[60.5,57.7,57.2],[60.4,57.8,56.8],[60,57.9,55.7],[59.8,58,55.2],[59.8,58.2,54.8]],"31":[[62.6,62.5,40.5],[63.1,63.1,41.2],[63.5,63.4,41.5],[63.8,63.7,41.7],[64,64,40],[64.4,64.4,35.4],[65,65,34.5],[65.3,65.3,34.3],[65.4,65.4,34.2],[65.5,65.5,34],[65.6,65.6,33.9],[65.7,65.7,33.7],[65.8,65.8,33.7],[65.9,65.9,33.8]],"32":[[60.6,60.6,38.6],[61.1,61.1,38.6],[61.5,61.4,38.6],[61.7,61.7,38.5],[61.9,61.9,37.5],[62.2,62.2,36.7],[62.4,62.4,36.2],[62.5,62.5,36.1],[62.6,62.6,36],[62.7,62.7,36],[62.8,62.8,35.9],[62.9,62.9,35.8],[63,63,35.7],[63.1,63.1,35.7]],"33":[[55.7,55.4,45],[55.9,55.6,44.9],[56,55.7,44.8],[56.1,55.8,44.7],[56.2,55.9,44.6],[56.3,56,44.6],[56.3,56,44.5],[56.4,56.1,44.4],[56.4,56.1,44.3],[56.4,56.2,44.2],[56.5,56.2,44.1],[56.5,56.3,44],[56.8,56.5,44.1],[57.1,56.9,44.3]],"34":[[57.3,57,45.3],[57.6,57.4,45.2],[57.8,57.6,45.1],[58,57.7,45],[58.1,57.9,44.9],[58.2,58,44.8],[58.3,58.1,44.7],[58.4,58.2,44.6],[58.4,58.3,44.5],[58.5,58.3,44.4],[58.6,58.4,44.3],[58.6,58.5,44.2],[58.8,58.6,44.2],[59,58.8,44.4]],"35":[[59.9,59.8,43.8],[60.4,60.3,44.7],[60.7,60.6,45.1],[60.9,60.8,45.3],[61.1,61,45.2],[61.3,61.2,45.3],[61.4,61.3,45.3],[61.5,61.4,45.4],[61.6,61.5,45.4],[61.7,61.6,45.1],[61.8,61.7,45],[61.7,61.6,45],[61.6,61.5,44.9],[61.5,61.4,44.9]],"36":[[59.4,59.3,40.2],[59.8,59.8,40.2],[60.1,60.1,40.2],[60.3,60.3,40.1],[60.5,60.5,39.3],[60.7,60.6,38.9],[60.8,60.8,38.7],[60.9,60.9,38.7],[61,61,38.6],[61.1,61.1,38.5],[61.1,61,38.5],[61,61,38.4],[60.7,60.7,38.3],[60.5,60.5,38.4]],"37":[[54.5,53.8,46.1],[54.6,53.8,46.5],[54.6,53.8,46.6],[54.6,53.8,46.7],[54.6,53.8,46.7],[54.6,53.8,46.6],[54.5,53.8,46.6],[54.5,53.8,46.3],[54.5,53.8,46.1],[54.4,53.8,45.8],[54.4,53.7,45.7],[54.5,53.9,45.5],[54.8,54.3,45.4],[55.7,55.2,45.4]],"38":[[58.9,58.5,48.9],[59.3,58.8,49.6],[59.6,59.1,49.9],[59.8,59.3,50.1],[59.9,59.4,50.2],[60,59.5,50.3],[60.1,59.6,50.4],[60.2,59.7,50.4],[60.3,59.8,50.4],[60.4,59.9,50.5],[60.4,60,50.5],[60.5,60,50.5],[60.5,60.2,49],[60.8,60.5,49.1]],"39":[[63.7,63.7,39.9],[64.2,64.2,39.8],[64.5,64.5,39.8],[64.8,64.8,39.6],[65.1,65,38.8],[65.2,65.2,38.3],[65.4,65.4,38.2],[65.5,65.5,38.2],[65.6,65.6,38.1],[65.7,65.7,38],[65.7,65.6,38],[65.5,65.5,37.9],[65.4,65.4,37.9],[65.3,65.3,38]],"40":[[63.8,63.8,38.5],[64.3,64.3,38.4],[64.7,64.6,38.4],[64.9,64.9,38.1],[65.3,65.3,37.1],[65.5,65.5,36.6],[65.9,65.9,36.5],[66.4,66.4,36.5],[66.7,66.7,36.4],[66.8,66.8,36.4],[66.7,66.7,36.3],[66.6,66.6,36.3],[66.5,66.5,36.2],[66.4,66.4,36.4]],"41":[[60.3,60.2,42.6],[60.7,60.6,42.6],[60.9,60.9,42.5],[61.1,61.1,42.5],[61.3,61.2,42.4],[61.4,61.4,42.4],[61.5,61.5,42.3],[61.6,61.6,42.2],[61.7,61.6,42.2],[61.6,61.6,42.1],[61.3,61.2,42],[60.9,60.9,42],[60.9,60.9,42],[61,61,42.2]],"42":[[62.6,62.5,43.3],[63,63,43.2],[63.3,63.3,43.2],[63.5,63.5,43.1],[63.7,63.7,43],[63.9,63.8,43],[64,64,42.9],[64.1,64.1,42.8],[64.2,64.2,42.7],[64.3,64.3,42.7],[64.4,64.3,42.6],[64.3,64.2,42.5],[64.2,64.1,42.5],[64.3,64.2,42.7]],"43":[[62.6,62.6,36.2],[63.2,63.2,36],[63.7,63.7,35.9],[64.2,64.2,35.3],[64.3,64.3,34.5],[65.7,65.7,33.9],[66.7,66.7,33.8],[67.2,67.2,33.7],[67.4,67.4,33.6],[67.5,67.5,33.5],[67.6,67.6,33.3],[67.6,67.6,33.2],[67.7,67.7,33.3],[67.8,67.8,33.5]],"44":[[67,67,29],[67.6,67.6,28.9],[68,68,28.8],[68.4,68.4,28.7],[68.5,68.5,28.1],[69.4,69.4,27.9],[69.9,69.9,27.8],[70.1,70.1,27.7],[70.1,70.1,27.5],[70.1,70.1,27.4],[70.1,70.1,27.3],[70,70,27.1],[69.9,69.9,27],[69.8,69.8,26.9]],"45":[[66.3,66.3,41.6],[66.8,66.8,41.6],[67.1,67.1,41.5],[67.4,67.4,41.5],[67.6,67.6,41.5],[67.7,67.7,41.4],[67.9,67.8,41.4],[68,67.9,41.3],[68,68,41.3],[68,68,41.2],[67.9,67.8,41.2],[67.8,67.8,41.2],[67.7,67.7,41.2],[67.6,67.6,41.4]],"46":[[65.9,65.9,41.9],[66.4,66.4,41.8],[66.7,66.7,41.8],[67,67,41.7],[67.2,67.2,41.7],[67.3,67.3,41.6],[67.5,67.5,41.6],[67.6,67.6,41.5],[67.7,67.6,41.5],[67.7,67.7,41.4],[67.7,67.7,41.4],[67.5,67.5,41.4],[67.3,67.3,41.4],[67.3,67.2,41.5]],"47":[[69,69,-303],[69.6,69.6,-303],[70,70,-303],[70.4,70.4,-303],[70.5,70.5,-303],[71.2,71.2,-303],[71.3,71.3,-303],[71.3,71.3,-303],[71.2,71.2,-303],[71.1,71.1,-303],[71,71,-303],[71,71,-303],[70.8,70.8,-303],[70.6,70.6,-303]],"48":[[69.2,69.2,-303],[69.7,69.7,-303],[70.1,70.1,-303],[70.5,70.5,-303],[70.6,70.6,-303],[71.2,71.2,-303],[71.2,71.2,-303],[71.1,71.1,-303],[71,71,-303],[70.9,70.9,-303],[70.7,70.7,-303],[70.6,70.6,-303],[70.4,70.4,-303],[70.2,70.2,-303]],"49":[[61.2,61.1,43.3],[61.6,61.5,43.3],[61.9,61.8,43.2],[62.1,62,43.2],[62.3,62.2,43.1],[62.5,62.5,43],[62.7,62.6,43],[63.1,63,42.9],[63.3,63.3,42.8],[63.5,63.5,42.7],[63.5,63.5,42.7],[63.4,63.4,42.6],[63.5,63.4,42.7],[63.6,63.6,42.8]],"50":[[62.1,62,43.5],[62.5,62.5,43.4],[62.8,62.8,43.4],[63,63,43.3],[63.3,63.2,43.3],[63.5,63.4,43.2],[63.6,63.6,43.1],[63.7,63.7,43],[63.9,63.9,43],[64,64,42.9],[64.2,64.1,42.8],[64.2,64.2,42.8],[64.2,64.2,42.8],[64.3,64.3,43]],"51":[[58.9,58.9,37.1],[60.1,60,37.1],[61.4,61.3,37.2],[63,63,36.8],[66.4,66.4,29.6],[68.3,68.3,-303],[69.4,69.4,-303],[69.9,69.9,-303],[70.1,70.1,-303],[70.1,70.1,-303],[70.1,70.1,-303],[70,70,-303],[70,70,-303],[69.9,69.9,-303]],"52":[[56.4,56.4,37.7],[58,58,37.7],[59.8,59.8,37.7],[62,61.9,32.2],[66,66,28.2],[68.1,68.1,-303],[69.3,69.3,-303],[69.7,69.7,-303],[69.8,69.8,-303],[69.8,69.8,-303],[69.7,69.7,-303],[69.6,69.6,-303],[69.6,69.6,-303],[69.4,69.4,-303]],"53":[[59.7,59.6,43.7],[60.1,60,43.6],[60.3,60.3,43.6],[60.6,60.5,43.5],[60.7,60.6,43.4],[60.9,60.8,43.4],[61,60.9,43.3],[61.1,61,43.2],[61.2,61.1,43.1],[61.2,61.2,43.1],[61.3,61.2,43],[61.3,61.3,42.9],[61.3,61.2,43],[61.3,61.2,43.2]],"54":[[61.9,61.8,44.4],[62.3,62.2,44.3],[62.6,62.6,44.2],[62.8,62.8,44.1],[63,63,44],[63.2,63.1,43.9],[63.3,63.3,43.9],[63.4,63.4,43.8],[63.5,63.5,43.7],[63.6,63.6,43.6],[63.7,63.7,43.5],[63.8,63.8,43.4],[63.9,63.8,43.5],[64,64,43.7]],"55":[[61,60.9,44.8],[61.7,61.6,45.9],[62.5,62.4,46.5],[63.2,63.1,44.4],[64.6,64.6,40.2],[66.7,66.7,-303],[68,68,-303],[68.7,68.7,-303],[69,69,-303],[69.2,69.2,-303],[69.2,69.2,-303],[69.3,69.3,-303],[69.3,69.3,-303],[69.2,69.2,-303]],"56":[[60.3,60.2,44],[61.1,61,45.1],[61.9,61.7,45.7],[62.5,62.5,40.5],[63.9,63.9,33.8],[66.3,66.3,-303],[67.7,67.7,-303],[68.5,68.5,-303],[68.8,68.8,-303],[68.9,68.9,-303],[69,69,-303],[69,69,-303],[68.9,68.9,-303],[68.9,68.9,-303]],"01":[[62.4,59.8,58.8],[63.2,60.2,60],[63.5,60.5,60.5],[63.7,60.8,60.6],[63.8,61,60.6],[63.8,61.1,60.4],[63.7,61.2,60.1],[63.7,61.4,59.9],[63.6,61.4,59.6],[63.5,61.5,59.1],[63.4,61.5,58.8],[63.1,61.4,58.4],[62.8,61.1,58.1],[62.7,60.9,57.9]],"02":[[62.9,60.9,58.7],[63.7,61.4,59.9],[64,61.7,60.3],[64.1,61.9,60.1],[64.1,62.1,59.9],[64.1,62.3,59.5],[64,62.4,59],[64,62.5,58.6],[63.9,62.6,57.9],[63.8,62.7,57.4],[63.8,62.8,56.8],[63.7,62.7,56.5],[63.6,62.7,56.2],[63.4,62.6,55.8]],"03":[[62.1,61,55.6],[62.7,61.4,56.7],[63,61.7,56.9],[63.2,62,57],[63.3,62.2,56.7],[63.3,62.3,56.4],[63.4,62.4,56.3],[63.4,62.6,56.1],[63.5,62.6,55.9],[63.5,62.7,55.6],[63.5,62.8,55.5],[63.5,62.9,55.1],[63.5,63,54],[63.5,63.1,53.3]],"04":[[61.4,59.5,57],[62,59.9,57.9],[62.3,60.2,58.2],[62.5,60.4,58.3],[62.6,60.6,58.3],[62.6,60.7,58.2],[62.7,60.8,58.1],[62.7,60.9,57.9],[62.7,61,57.8],[62.6,61,57.3],[62.6,61.1,57.2],[62.6,61.1,57.1],[62.5,61.2,56.5],[62.5,61.3,56.1]],"05":[[64.9,64.6,53.8],[65.8,65.4,55.1],[66.1,65.7,55.6],[66.3,65.9,56],[66.5,66,56.2],[66.6,66.2,56.1],[66.6,66.3,55.9],[66.7,66.3,55.7],[66.7,66.3,55.5],[66.6,66.3,55.3],[66.5,66.1,55.1],[66.3,65.9,54.9],[66.1,65.8,54.7],[66,65.6,54.6]],"06":[[65.7,65.4,54.5],[66.6,66.2,55.7],[66.8,66.4,56.2],[67,66.6,56.5],[67.2,66.8,56.7],[67.3,66.9,56.4],[67.4,67,56.2],[67.4,67.1,56],[67.5,67.2,55.5],[67.5,67.2,55.2],[67.4,67.1,54.7],[67.2,67,54.4],[67.1,66.9,54],[67,66.8,53.6]],"07":[[64.9,64.8,49.3],[65.7,65.5,49.4],[66,65.9,49.8],[66.2,66.1,50],[66.4,66.3,50.2],[66.6,66.5,50.2],[66.6,66.5,50.2],[66.7,66.6,50.2],[66.7,66.6,50.3],[66.5,66.4,50.3],[66.5,66.4,49.9],[66.5,66.4,49.4],[66.4,66.4,48.1],[66.4,66.4,47.4]],"08":[[64.2,63.8,53.2],[65,64.6,54],[65.3,65,54.2],[65.5,65.2,54.4],[65.7,65.4,54.5],[65.7,65.4,54.6],[65.8,65.5,54.5],[65.9,65.5,54.5],[65.7,65.3,54.5],[65.5,65.2,54.5],[65,64.7,54.2],[64.6,64.2,53.8],[64.3,63.9,53.7],[64,63.6,53.5]],"09":[[66.7,66.5,52.9],[67.6,67.4,54.1],[67.8,67.6,54.5],[68,67.8,54.8],[68.1,67.9,55],[68.2,68,55.1],[68.2,68,55.1],[68.3,68.1,55],[68.2,68,55],[68.1,67.9,54.9],[68,67.8,54.9],[67.8,67.5,54.7],[67.6,67.4,54.6],[67.4,67.1,54.6]]};
+function noiseFor(id,floor){const s=F.stacks[id],q=s.balc,R=[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2],slab=(floor-1)*STOREY;
+ const pk=NOISE.at(R,slab+1.5,[q[0],q[1]],s.sideWall?[q[0],q[3]]:null,slab,NOBS,TRAFFIC.peak,{self:id});
+ // screening and reflections don't depend on traffic, so other periods rescale each road's sound energy
+ const per=k=>{let E=0;for(const r in pk.by){const t=TRAFFIC[k][r];E+=pk.by[r].E*10**((NOISE.basic(t.q/2,t.V,t.p)-pk.LB[r])/10)}return {Leq:10*Math.log10(E)-3}};
+ return {peak:pk,day:per('day'),night:per('night'),R,hr:slab+1.5}}
+const pathMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.75,depthTest:true});
+const paths=new THREE.LineSegments(new THREE.BufferGeometry(),pathMat);paths.visible=false;scene.add(paths);
+function drawPaths(nz){const pos=[],colr=[];const [rx,rz]=toW(nz.R);
+ for(const r of nz.peak.rays){if(r.why==='behind')continue;const [sx,sz]=toW(r.S);
+  const c=r.A>-3?[0.95,0.25,0.15]:r.A>-10?[0.98,0.7,0.1]:[0.45,0.5,0.55];
+  if(r.stop&&r.A<=-10){const [bx,bz]=toW(r.stop),t=Math.hypot(bx-rx,bz-rz)/Math.hypot(sx-rx,sz-rz);   // blocked: stop the line where it meets the building
+   pos.push(rx,nz.hr,rz,bx,nz.hr+(.5-nz.hr)*t,bz);colr.push(...c,...c)}
+  else{pos.push(rx,nz.hr,rz,sx,.5,sz);colr.push(...c,...c)}}
+ const cR=[0.55,0.3,0.85];   // reflected paths in purple: balcony -> bounce point -> road
+ for(const r of nz.peak.refl){const [px,pz]=toW(r.P),[sx,sz]=toW(r.S);pos.push(rx,nz.hr,rz,px,r.zP,pz,px,r.zP,pz,sx,.5,sz);colr.push(...cR,...cR,...cR,...cR)}
+ paths.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colr,3));paths.geometry=g}
+function noiseHTML(nz,id){const f=x=>Math.round(x);const IL=ZIPIL[zip],pk=nz.peak.Leq-IL,pct=Math.max(0,Math.min(100,(pk-40)/(75-40)*100)),g=(67-40)/(75-40)*100;
+ const cnt={};nz.peak.rays.forEach(r=>cnt[r.why]=(cnt[r.why]||0)+1);const open=cnt.open||0;
+ const add=nz.peak.Leq-nz.peak.Ldirect, nb=nz.peak.refl.length;
+ return `<div class="nz"><b>Traffic noise on this balcony</b> <span style="color:var(--mute)">(estimate)</span>
+  <div class="nzbar"><i style="left:${pct}%"></i><s style="left:${g}%" title="NEA guideline 67 dBA"></s></div>
+  <div class="nzrow"><span>Peak hour</span><b>~${f(pk)} dBA</b></div><div class="nzrow"><span>Daytime</span><b>~${f(nz.day.Leq-IL)} dBA</b></div><div class="nzrow"><span>Night</span><b>~${f(nz.night.Leq-IL)} dBA</b></div>
+  <div class="nzrow"><span>From the TPE</span><b>~${f(nz.peak.by.tpe.Leq-IL)} dBA</b></div><div class="nzrow"><span>From Tampines St 62</span><b>~${f(nz.peak.by.st62.Leq-IL)} dBA</b></div>
+  <div class="nzrow"><span>Direct sound only</span><b>~${f(nz.peak.Ldirect-IL)} dBA</b></div><div class="nzrow"><span>Added by reflections</span><b>+${add.toFixed(1)} dB</b></div>
+  <div style="margin-top:8px;font-size:13px"><b>Zip blinds</b> ${ZIP.has(id)?'<span style="color:var(--mute)">(provided for this stack)</span>':'<span style="color:var(--mute)">(not marked for this stack on the plan)</span>'}</div>${zipCtl()}
+  ${IL?`<div style="font-size:12.5px;color:var(--mute)">Blinds down: about ${IL} dB quieter (${f(nz.peak.Leq)} → ${f(pk)} dBA at peak).</div>`:''}
+  <div class="nzrow"><span>Distance to TPE (nearest carriageway edge)</span><b>${f(nz.peak.dEdge)} m</b></div><div class="nzrow"><span>Distance to Tampines St 62</span><b>${f(nz.peak.dSt62)} m</b></div>
+  <div style="font-size:12.5px;color:var(--mute)">L<sub>Aeq,1h</sub>, ±3 dB. Direct: ${open?open+' paths open':'every path screened'}${cnt['side wall']?', '+cnt['side wall']+' by the side wall':''}${cnt.blocks?', '+cnt.blocks+' by other blocks':''}. ${nb?nb+' strong reflected paths':'No strong reflected paths'}.<br>Lines: red open, amber partly screened, grey blocked (stops at the building), purple reflected. Guideline for new homes: 67 dBA at the facade.<br><b>Estimate from assumed traffic, not a measurement.</b></div>
+  <button id="paths" aria-pressed="${paths.visible}">Show sound paths</button></div>`}
+// zip blinds down: insertion loss on every path, since every path enters through the balcony opening
+const ZIPIL={up:0,mesh:2,solid:5},ZIPLBL={up:'Up',mesh:'Down · mesh',solid:'Down · solid'};let zip='up';
+const zipCtl=()=>`<div class="seg zipseg" role="group" aria-label="Zip blinds">${Object.keys(ZIPIL).map(k=>`<button data-zip="${k}" aria-pressed="${zip===k}">${ZIPLBL[k]}</button>`).join('')}</div>`;
+const NOISE_BANDS=[[55,0x5aa469],[60,0xa8cf6a],[63,0xf2d14b],[67,0xf29a3c],[99,0xd9443a]];
+const noiseMat=v=>tintMat(NOISE_BANDS.find(b=>v<b[0])[1]);
+// highlight: the chosen storey of the chosen stack
+const hlMat=new THREE.MeshStandardMaterial({color:0xffd23a,emissive:0xb07d00,emissiveIntensity:.7,transparent:true,opacity:.9,polygonOffset:true,polygonOffsetFactor:-4});
+const hl=new THREE.Mesh(new THREE.BufferGeometry(),hlMat);hl.visible=false;scene.add(hl);
+let sel=null;
+const info=document.getElementById('info');
+const pad=n=>String(n).padStart(2,'0');
+function feature(id){return ZIP.has(id)?'Door limiters and zip blinds':DOOR.has(id)?'Door limiters':'No door-limiter marking on the plan'}
+function showUnit(m,floor,fly=true){
+ sel={stack:m,floor};const {id,block,c,q,u,v,outDir,shape}=m.userData;const h=floors*STOREY;
+ if(floor&&floor<=floors){hl.geometry.dispose();const g=extrude(shape,STOREY*.86,(floor-1)*STOREY+.2);
+  g.translate(-c.x,0,-c.z);g.scale(1.035,1,1.035);g.translate(c.x,0,c.z);hl.geometry=g;hl.visible=true}else hl.visible=false;
+ const unitLine=floor?`<div class="big">#${pad(floor)}-${id}</div>`:`<div class="big">Stack ${id}</div>`;
+ info.innerHTML=`${unitLine}<div>Block <b>${block}</b> · stack ${id}${floor?` · storey ${floor} of 14`:''}</div>${TYPEINFO[m.userData.data.type]?`<div>${TYPEINFO[m.userData.data.type]} <span style="color:var(--mute)">(from the developer floor plan)</span></div>`:''}<div>Balcony faces roughly <b>${compassOf(m)}</b></div><div>${feature(id)}</div>
+ <div class="row" style="margin-top:8px;flex-wrap:wrap">${floor?`<button id="fromUnit">Stand on the balcony</button>`:''}<button id="zoomTo">Zoom to stack</button></div>`;
+ document.getElementById('zoomTo').onclick=()=>flyTo(c.clone().addScaledVector(outDir,50).setY(h+35),c.clone().setY(h*.45));
+ const fu=document.getElementById('fromUnit');
+ if(fu)fu.onclick=()=>{const y=(floor-1)*STOREY+1.8;
+  const e=new THREE.Vector3(q[0][0],y,q[0][1]).addScaledVector(u,.5).addScaledVector(v,.75);
+  flyTo(e,e.clone().addScaledVector(outDir,80).setY(y-5))};
+ if(floor){const nz=noiseFor(id,floor);info.insertAdjacentHTML('beforeend',noiseHTML(nz,id));if(paths.visible)drawPaths(nz);
+  const pb=document.getElementById('paths');pb.onclick=()=>{paths.visible=!paths.visible;pb.setAttribute('aria-pressed',paths.visible);if(paths.visible){drawPaths(nz);flyTo(new THREE.Vector3(...[0,0,0]).copy(c).addScaledVector(outDir,-60).add(new THREE.Vector3(60,170,40)),c.clone().setY(10))}}}else paths.visible=false;
+ if(fly)flyTo(c.clone().addScaledVector(outDir,55).setY(h+38),c.clone().setY((floor||7)*STOREY));
+}
+function outward(m){return m.userData.outDir}
+function compassOf(m){const v=outward(m);const a=(Math.atan2(v.x,-v.z)*180/Math.PI+360)%360;return['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(a/45)%8]}
+
+// camera fly
+let fly=null;
+function flyTo(pos,tgt){fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,s:performance.now()};if(matchMedia('(prefers-reduced-motion: reduce)').matches)fly.s-=2000}
+const vbox=document.getElementById('views');
+vbox.innerHTML=VIEWS.map((v,i)=>`<button data-v="${i}">${v[0]}</button>`).join('');
+vbox.onclick=e=>{const i=e.target.dataset.v;if(i==null)return;const [,c,t]=VIEWS[i];flyTo(P(c[0],c[1]).setY(c[2]),P(t[0],t[1]).setY(t[2]))};
+
+// picking
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();const tip=document.getElementById('tip');let down=null;
+function pick(e){const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,camera);return ray.intersectObjects(stacks,true)[0]}
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const hit=pick(e);if(hit&&hit.object.userData.stack){const f=Math.min(floors,Math.max(1,Math.ceil(hit.point.y/STOREY)));showUnit(hit.object.userData.stack,f,false)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const hit=pick(e);if(hit&&hit.object.userData.stack){const f=Math.min(floors,Math.max(1,Math.ceil(hit.point.y/STOREY)));tip.style.display='block';const su=hit.object.userData.stack.userData;tip.textContent=`#${pad(f)}-${su.id} · Blk ${su.block}`;tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+10+'px';renderer.domElement.style.cursor='pointer'}else{tip.style.display='none';renderer.domElement.style.cursor=''}});
+
+// find
+document.getElementById('find').onsubmit=e=>{e.preventDefault();const q=document.getElementById('q').value.trim().replace(/^#/,'');
+ const mm=q.match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})$/)||q.match(/^()(\d{1,2})$/);
+ if(!mm){info.textContent='Type a unit as floor-stack (08-45) or a stack number (45).';return}
+ const id=pad(+mm[2]),f=mm[1]?+mm[1]:0;const m=stacks.find(s=>s.userData.id===id);
+ if(!m){info.textContent=`Stack ${id} is not on the plan. Stacks run from 01 to 56.`;return}
+ if(f&&(f<1||f>14)){info.textContent='Floors run from 01 to 14.';return}
+ if(f>floors){floors=14;fl.value=14;flOut.textContent=14;build()}
+ showUnit(m,f)};
+
+// mode
+const modeBox=document.getElementById('mode');
+modeBox.onclick=e=>{const m=e.target.dataset.m;if(!m)return;mode=m;for(const b of modeBox.children)b.setAttribute('aria-pressed',b.dataset.m===m);
+ document.getElementById('keySafety').hidden=m!=='safety';document.getElementById('keyNoise').hidden=m!=='noise';build()};
+function noiseSummary(){let n=0,o=0;const IL=ZIPIL[zip];for(const k in NTAB)for(let f=2;f<=14;f++){n++;if(NTAB[k][f-1][0]-IL>=67)o++}
+ document.getElementById('noiseSum').textContent=`Peak hour, floors 2–14${IL?', blinds down':''}: ${o} of ${n} balconies at 67 dBA or above. Floor 1 shows floor 2.`;
+ document.getElementById('zipLegend').innerHTML=zipCtl()}
+noiseSummary();
+// one zip-blind setting shared by the unit card and the noise colours
+document.addEventListener('click',e=>{const b=e.target.closest('[data-zip]');if(!b)return;zip=b.dataset.zip;noiseSummary();
+ if(mode==='noise')build();else if(sel&&sel.floor)showUnit(sel.stack,sel.floor,false)});
+
+// floors
+const fl=document.getElementById('floors'),flOut=document.getElementById('floorsOut');
+fl.oninput=()=>{floors=+fl.value;flOut.textContent=floors;build()};
+
+// sun
+const hour=document.getElementById('hour'),season=document.getElementById('season'),hourOut=document.getElementById('hourOut');
+function setSun(){const t=+hour.value,d=+season.value*Math.PI/180,lat=1.35*Math.PI/180,Ha=(t-13.08)*15*Math.PI/180;
+ const e=-Math.cos(d)*Math.sin(Ha),n=Math.cos(lat)*Math.sin(d)-Math.sin(lat)*Math.cos(d)*Math.cos(Ha),u=Math.sin(lat)*Math.sin(d)+Math.cos(lat)*Math.cos(d)*Math.cos(Ha);
+ const v=new THREE.Vector3(e,Math.max(u,0.02),-n).normalize();sun.position.copy(v.multiplyScalar(400));sun.target.position.set(0,0,0);
+ sun.intensity=u>0?2.6*Math.min(1,u*3+.15):0.15;
+ const hh=Math.floor(t),mi=Math.round((t-hh)*60);hourOut.textContent=`${((hh+11)%12)+1}:${String(mi).padStart(2,'0')} ${hh<12?'am':'pm'}`}
+hour.oninput=setSun;season.onchange=setSun;setSun();
+
+// facilities picker
+{const sel=document.getElementById('facGo');sel.innerHTML+=FAC.map((f,i)=>`<option value="${i}">${f.name}</option>`).sort((a,b)=>a.localeCompare(b)).join('');
+ sel.onchange=()=>{const f=FAC[+sel.value];if(!f)return;facLabels.forEach((l,i)=>{if(i===+sel.value)l.visible=true});const [x,z]=toW(f.p);flyTo(new THREE.Vector3(x+6,115,z+16),new THREE.Vector3(x,0,z))};
+ const fb=document.getElementById('flabels');fb.onclick=()=>{const on=fb.getAttribute('aria-pressed')!=='true';fb.setAttribute('aria-pressed',on);facLabels.forEach(l=>l.visible=on)}}
+// disclaimer: shown on first visit in this browser, and from the links
+{const d=document.getElementById('disc');let seen=false;try{seen=localStorage.getItem('aot-disc')==='1'}catch(e){}
+ d.hidden=seen;const close=()=>{d.hidden=true;try{localStorage.setItem('aot-disc','1')}catch(e){}};
+ document.getElementById('discOk').onclick=close;d.addEventListener('click',e=>{if(e.target===d)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)close()});
+ for(const id of ['discLink','discLink2'])document.getElementById(id).onclick=e=>{e.preventDefault();d.hidden=false;document.getElementById('discOk').focus({preventScroll:true});d.querySelector('.dbox').scrollTop=0};
+ if(!seen)setTimeout(()=>document.getElementById('discOk').focus({preventScroll:true}),50)}
+// toggles
+const lb=document.getElementById('labels');lb.onclick=()=>{const on=lb.getAttribute('aria-pressed')!=='true';lb.setAttribute('aria-pressed',on);labels.forEach(l=>l.visible=on)};
+const spin=document.getElementById('spin');spin.onclick=()=>{controls.autoRotate=!controls.autoRotate;spin.setAttribute('aria-pressed',controls.autoRotate)};
+const panel=document.getElementById('panel'),tg=document.getElementById('toggle');
+tg.onclick=()=>{const min=panel.classList.toggle('min');tg.textContent=min?'Show':'Hide';tg.setAttribute('aria-expanded',!min)};
+
+// size + loop
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);resize();
+const v0=VIEWS[0];camera.position.copy(P(v0[1][0],v0[1][1]).setY(v0[1][2]));controls.target.copy(P(v0[2][0],v0[2][1]));
+build();
+const needle=document.getElementById('needle');
+let lastT=performance.now();
+renderer.setAnimationLoop(now=>{const dt=Math.min(.1,(now-lastT)/1000);lastT=now;tpe.update(dt);
+ if(fly){let k=Math.min(1,(now-fly.s)/1400);k=k<.5?4*k*k*k:1-(-2*k+2)**3/2;camera.position.lerpVectors(fly.p0,fly.p1,k);controls.target.lerpVectors(fly.t0,fly.t1,k);if(k>=1)fly=null}
+ controls.update();
+ const dir=new THREE.Vector3();camera.getWorldDirection(dir);needle.style.transform=`rotate(${Math.atan2(dir.x,-dir.z)*-180/Math.PI}deg)`;
+ renderer.render(scene,camera)});
+}
+</script>
+</body>
+</html>

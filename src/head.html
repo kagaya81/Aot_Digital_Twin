@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aurelle of Tampines 3D (unofficial)</title>
+<meta name="claude:search" content="Unofficial interactive 3D model of Aurelle of Tampines, an executive condominium in Singapore. Look up any unit by floor and stack, stand on its balcony, follow the sun through the day and see an estimate of road traffic noise. Also shows the pools, facilities and neighbouring buildings. All figures are estimates.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5e3ea,#0e1513);--panel:light-dark(#fcfdfc,#141c19);--soft:light-dark(#eef3f0,#1e2824);--ink:light-dark(#17211d,#e9efec);--mute:light-dark(#54615b,#a3b0aa);--line:light-dark(#dce3df,#2c3833);--acc:light-dark(#17614f,#6cc7ab);--accink:light-dark(#ffffff,#08211a);--b1:#5aa469;--b2:#a8cf6a;--b3:#f2d14b;--b4:#f29a3c;--b5:#d9443a;--safe:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Hanken Grotesk",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#view{position:fixed;inset:0}#view canvas{display:block;width:100%;height:100%;touch-action:none}
+h1,h2,h3,p{margin:0}a{color:var(--acc)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;background:var(--soft);font-weight:600;font-size:14px}
+.btn:hover{background:color-mix(in oklab,var(--soft),var(--ink) 7%)}
+.btn.main,.btn[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.mute{color:var(--mute)}
+
+#panel{position:fixed;top:16px;left:16px;bottom:16px;width:352px;display:flex;flex-direction:column;background:var(--panel);border-radius:16px;box-shadow:0 1px 2px #0c1f1a26,0 14px 40px #0c1f1a2e;overflow:hidden;z-index:2}
+#top{padding:18px 18px 12px}
+h1{font-size:21px;font-weight:700;line-height:1.2;letter-spacing:-.012em;text-wrap:balance}
+.sub{color:var(--mute);font-size:13.5px;margin-top:3px}
+#find{display:flex;margin-top:14px;background:var(--soft);border-radius:12px;padding:4px}
+#find:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+#q{flex:1;border:0;background:none;outline:0;font-size:16px;min-height:40px;padding:0 10px;width:100%}#q::placeholder{color:var(--mute);opacity:1}
+#find button{min-height:40px;border-radius:9px;background:var(--acc);color:var(--accink);padding:0 16px;font-weight:600;font-size:14px}
+#tabs{display:flex;padding:0 10px;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;min-height:44px;font-size:14px;font-weight:600;color:var(--mute);position:relative}
+#tabs button[aria-selected=true]{color:var(--ink)}
+#tabs button[aria-selected=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--acc);border-radius:2px}
+#scroll{overflow-y:auto;flex:1;padding:16px 18px 20px;overscroll-behavior:contain;scrollbar-width:thin}
+#foot{padding:10px 18px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);line-height:1.4}
+h2{font-size:14px;font-weight:700;margin:22px 0 10px}.pane>h2:first-child{margin-top:0}
+#toggle{display:none}
+
+#views{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#views button{text-align:left;font-size:14px;font-weight:600;line-height:1.3;border-radius:10px}
+#views canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:10px;background:var(--soft);margin-bottom:5px;transition:filter .2s}
+#views button:hover canvas{filter:brightness(1.08)}
+#views button[aria-pressed=true] canvas{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
+select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
+.opts{display:grid;gap:8px}
+.opts button{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;text-align:left;min-height:56px;padding:8px 12px;border-radius:12px;background:var(--soft);line-height:1.3}
+.opts b{display:block;font-weight:600;font-size:15px}.opts small{font-size:13px;color:var(--mute)}
+.opts i{width:34px;height:34px;border-radius:8px;box-shadow:inset 0 0 0 1px #0001}
+.opts button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--acc)}
+.key{display:grid;grid-template-columns:16px 1fr;gap:8px 10px;font-size:14px;align-items:center;margin-top:16px}
+.sw{width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1px #0002}.key .wide{grid-column:1/-1}
+.seg{display:flex;background:var(--soft);border-radius:11px;padding:3px;gap:2px}
+.seg button{flex:1;min-height:44px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--mute);padding:0 6px;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0003}
+.lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600}.lab output,.lab span:last-child{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px;margin:0;display:block}
+.sw3{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;border-bottom:1px solid var(--line);font-size:15px;text-align:left}
+.sw3 i{width:40px;height:24px;border-radius:12px;background:color-mix(in oklab,var(--line),var(--mute) 35%);position:relative;transition:background .15s;flex:none}.sw3 i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw3[aria-pressed=true] i{background:var(--acc)}.sw3[aria-pressed=true] i::after{transform:translateX(16px)}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+
+#info .big{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
+#info .where{color:var(--mute);margin-top:2px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 0;font-size:14px}.facts dt{color:var(--mute)}.facts dd{margin:0;font-weight:500}
+.acts{display:flex;gap:8px;margin-top:16px}.acts .btn{flex:1 1 auto;padding:0 12px;white-space:nowrap}
+.nz{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.nzhead{display:flex;align-items:baseline;gap:8px;margin-top:4px}.nzhead strong{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.15;font-variant-numeric:tabular-nums}
+.scale{position:relative;display:flex;gap:2px;margin:22px 0 40px}.scale i{height:10px}.scale i:first-child{border-radius:5px 0 0 5px}.scale i:nth-child(5){border-radius:0 5px 5px 0}
+.scale u{position:absolute;top:-6px;height:22px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--panel)}
+.scale em{position:absolute;font-style:normal;font-size:13px;color:var(--mute);transform:translateX(-50%);top:16px;white-space:nowrap}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px;color:var(--mute)}.trio b{display:block;font-size:19px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.3}
+details{margin-top:14px;border-top:1px solid var(--line)}summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px 0}details[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.nzrow{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:3px 0}.nzrow b{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+
+#hud{position:fixed;right:16px;top:16px;z-index:2;display:grid;gap:8px}
+#hud button{width:48px;height:48px;border-radius:50%;background:var(--panel);box-shadow:0 1px 2px #0c1f1a26,0 6px 18px #0c1f1a2e;display:grid;place-items:center}
+#hud svg{width:30px;height:30px;display:block}
+body.walking #panel,body.walking #home{display:none}
+#hud #walkBtn[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+#walkGo{width:100%;margin-bottom:20px}
+#walkUi button,#walkHint,#wplace{background:var(--panel);box-shadow:0 1px 2px #0c1f1a26,0 6px 18px #0c1f1a2e}
+#walkExit{position:fixed;left:16px;top:16px;z-index:3;min-height:48px;padding:0 18px;border-radius:24px;font-weight:600}
+#wplace{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:2;padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px;text-align:center}
+#walkHint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3;padding:12px 16px;border-radius:12px;font-size:14px;width:max-content;max-width:min(420px,calc(100vw - 32px));pointer-events:none}
+#wmap{position:fixed;right:16px;bottom:16px;z-index:2;width:220px;height:auto;border-radius:14px;border:3px solid var(--panel);box-shadow:0 6px 18px #0c1f1a40;cursor:pointer}
+#stick{position:fixed;left:24px;bottom:calc(24px + var(--safe));z-index:3;width:124px;height:124px;border-radius:50%;background:#0c1f1a55;border:2px solid #ffffffb0;touch-action:none;display:none;place-items:center}
+#knob{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0005;pointer-events:none}
+@media(pointer:coarse),(max-width:760px){#stick{display:grid}.kb{display:none}#walkHint{bottom:calc(172px + var(--safe))}#wmap{width:150px;bottom:calc(20px + var(--safe));right:12px}#walkExit{left:12px;top:12px}#wplace{top:70px;max-width:60vw}}
+@media(pointer:fine) and (min-width:761px){.tch{display:none}}
+#tags{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:600;line-height:24px;padding:0 9px;border-radius:7px;margin-top:-5px;will-change:transform}
+.tag::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--tb)}
+.tag{background:var(--tb);color:var(--ti)}.tag.block{--tb:#fff;--ti:#17211d}.tag.near{--tb:#33413d;--ti:#fff}.tag.place{--tb:#17614f;--ti:#fff}.tag.pin{--tb:#ffd23a;--ti:#241a00;z-index:2}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--panel);font-size:13px;font-weight:600;padding:4px 9px;border-radius:7px;z-index:3;display:none;white-space:nowrap}
+#disc{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#07120eb3;padding:16px}
+#disc .dbox{background:var(--panel);max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;border-radius:18px;padding:26px 26px 22px;box-shadow:0 24px 70px #0006}
+#disc h2{font-size:23px;line-height:1.2;letter-spacing:-.015em;margin:0 0 10px}#disc ul{padding-left:18px;margin:14px 0}#disc li{margin:8px 0}#discOk{margin-top:16px;width:100%}
+#loading{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:14px;background:var(--bg);z-index:5;transition:opacity .6s;font-weight:600}
+#loading.done{opacity:0;pointer-events:none}#loading div{width:200px;height:4px;border-radius:2px;background:#0c1f1a22;overflow:hidden}#loadBar{display:block;height:100%;background:var(--acc);transform:scaleX(.04);transform-origin:left;transition:transform .25s}
+@media(max-width:760px){
+ #panel{top:auto;left:0;right:0;bottom:0;width:auto;height:min(56vh,520px);height:min(56dvh,520px);border-radius:18px 18px 0 0;transition:height .28s cubic-bezier(.3,.7,.2,1)}
+ #panel.min{height:calc(126px + var(--safe))}
+ #top{padding:10px 14px 8px;display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
+ h1{font-size:17px}.sub{display:none}#toggle{display:block}#find{grid-column:1/-1;margin-top:8px}
+ #tabs{padding:0 6px}#scroll{padding:14px 14px 18px}#foot{padding:8px 14px calc(10px + var(--safe))}
+ #hud{top:12px;right:12px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loading" role="status"><span id="loadTxt">Loading the 3D engine</span><div><i id="loadBar"></i></div></div>
+/*DISC*/
+<div id="view"></div>
+<div id="tags" aria-hidden="true"></div>
+<div id="hud">
+ <button id="compass" aria-label="Turn the view to face north" title="Face north"><svg id="needle" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3l5 12H10z" fill="#c8372d"/><path d="M15 27l5-12H10z" fill="currentColor" opacity=".3"/></svg></button>
+ <button id="home" aria-label="Back to the opening view" title="Opening view"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 15l9-8 9 8M9 13v10h12V13"/></svg></button>
+ <button id="walkBtn" aria-pressed="false" aria-label="Walk through the estate" title="Walk through the estate"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="16.5" cy="6" r="2.3" fill="currentColor" stroke="none"/><path d="M15.5 11l-1 7 4 3 1 5M14.5 18l-2 4-3 4M15.5 11l-4 2-1 4M15.5 11l3 3.5 3.5 1"/></svg></button>
+</div>
+<div id="walkUi" hidden>
+ <button id="walkExit">Stop walking</button>
+ <div id="wplace" aria-live="polite" hidden></div>
+ <div id="walkHint"><span class="kb">Walk with W A S D or the arrow keys, and hold Shift to go faster. Drag to look around, or click the ground to walk there.</span><span class="tch">Use the stick to walk and drag anywhere else to look around. Tap the map to jump.</span></div>
+ <canvas id="wmap" width="440" height="411" aria-label="Map of the estate. Click to jump to a place."></canvas>
+ <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+</div>
+<div id="tip"></div>
+<aside id="panel" aria-label="Model controls">
+ <div id="top">
+  <div><h1>Aurelle of Tampines 3D</h1><p class="sub">Unofficial model of 14 blocks and 760 units</p></div>
+  <button id="toggle" class="btn" aria-expanded="true">Hide</button>
+  <form id="find"><input type="text" id="q" placeholder="Unit, e.g. 08-45" autocomplete="off" aria-label="Unit or stack number"><button type="submit">Find</button></form>
+ </div>
+ <div id="tabs" role="tablist" aria-label="Sections">
+  <button role="tab" id="t-places" aria-controls="p-places" aria-selected="true">Places</button>
+  <button role="tab" id="t-unit" aria-controls="p-unit" aria-selected="false">Unit</button>
+  <button role="tab" id="t-colour" aria-controls="p-colour" aria-selected="false">Colours</button>
+  <button role="tab" id="t-light" aria-controls="p-light" aria-selected="false">Display</button>
+ </div>
+ <div id="scroll">
+  <section class="pane" id="p-places" role="tabpanel" aria-labelledby="t-places">
+   <button id="walkGo" class="btn main">Walk through the estate</button>
+   <h2>Viewpoints</h2><div id="views"></div>
+   <h2>Facilities</h2>
+   <select id="facGo" aria-label="Go to a facility"><option value="">Choose a facility</option></select>
+  </section>
+  <section class="pane" id="p-unit" role="tabpanel" aria-labelledby="t-unit" hidden>
+   <div id="info"><p>Tap any storey on the model, or type a unit number above. For example, <b>08-45</b> is floor 08, stack 45.</p><p class="note">You'll see where its balcony faces, what it looks out on, and an estimate of traffic noise.</p></div>
+  </section>
+  <section class="pane" id="p-colour" role="tabpanel" aria-labelledby="t-colour" hidden>
+   <h2>Colour the blocks by</h2>
+   <div class="opts" id="mode">
+    <button data-m="facade" aria-pressed="true"><i style="background:linear-gradient(90deg,#eceae4 22%,#5f7485 22% 78%,#eceae4 78%)"></i><span><b>Facade</b><small>Glass, white walls and balconies</small></span></button>
+    <button data-m="noise" aria-pressed="false"><i style="background:linear-gradient(180deg,#d9443a 25%,#f29a3c 25% 50%,#f2d14b 50% 75%,#5aa469 75%)"></i><span><b>Traffic noise</b><small>Estimated peak hour, every balcony</small></span></button>
+    <button data-m="safety" aria-pressed="false"><i style="background:linear-gradient(90deg,#f2a20c 50%,#f07fb4 50%)"></i><span><b>Safety features</b><small>Door limiters and zip blinds</small></span></button>
+    <button data-m="plan" aria-pressed="false"><i style="background:conic-gradient(#e8836e 0 25%,#f6a04c 0 50%,#a9c66b 0 75%,#f6f3c4 0)"></i><span><b>Site plan colours</b><small>As printed on the site plan</small></span></button>
+   </div>
+   <div class="key" id="keyNoise" hidden>
+    <span class="sw" style="background:var(--b5)"></span><span>67 dBA and above (guideline)</span>
+    <span class="sw" style="background:var(--b4)"></span><span>63 to 67 dBA</span>
+    <span class="sw" style="background:var(--b3)"></span><span>60 to 63 dBA</span>
+    <span class="sw" style="background:var(--b2)"></span><span>55 to 60 dBA</span>
+    <span class="sw" style="background:var(--b1)"></span><span>Below 55 dBA</span>
+    <span class="wide mute" id="noiseSum" style="margin-top:4px"></span>
+    <span class="wide" style="margin-top:8px"><b style="font-weight:600">Zip blinds on every balcony</b><span id="zipLegend" style="display:block;margin-top:8px"></span></span>
+   </div>
+   <div class="key" id="keySafety" hidden>
+    <span class="sw" style="background:#f2a20c"></span><span>Door limiters and zip blinds</span>
+    <span class="sw" style="background:#f07fb4"></span><span>Door limiters</span>
+    <span class="sw" style="background:#e6e6e0"></span><span>Neither marked on the plan</span>
+    <span class="wide mute">All bedroom windows have window limiters.</span>
+   </div>
+  </section>
+  <section class="pane" id="p-light" role="tabpanel" aria-labelledby="t-light" hidden>
+   <h2>Sun and time of day</h2>
+   <div class="seg" id="times" role="group" aria-label="Time of day"><button data-t="8">Morning</button><button data-t="13">Midday</button><button data-t="18.25">Golden</button><button data-t="20">Night</button></div>
+   <label class="lab" for="hour" style="margin-top:14px"><span>Time</span><span id="hourOut">4:30 pm</span></label>
+   <input type="range" id="hour" min="7" max="21" step="0.25" value="16.5">
+   <label class="lab" for="season" style="margin:4px 0 8px"><span>Date</span></label>
+   <select id="season"><option value="-20.7">Late November</option><option value="-23.44">21 December</option><option value="0">March or September</option><option value="23.44">21 June</option></select>
+   <h2>Cut the model</h2>
+   <label class="lab" for="floors"><span>Show storeys up to</span><span id="floorsOut">14</span></label>
+   <input type="range" id="floors" min="1" max="14" step="1" value="14">
+   <h2>Show</h2>
+   <button class="sw3" id="labels" aria-pressed="true">Block names<i></i></button>
+   <button class="sw3" id="flabels" aria-pressed="false">Facility names<i></i></button>
+   <button class="sw3" id="spin" aria-pressed="false">Turn slowly<i></i></button>
+   <h2>Picture quality</h2>
+   <div id="qWrap"><div class="seg" id="quality" role="group" aria-label="Picture quality"><button data-q="best">Best</button><button data-q="fast">Faster</button></div></div>
+   <p class="note" id="engine" style="margin-top:8px"></p>
+   <button class="btn" id="swap" style="margin-top:8px;width:100%" hidden></button>
+   <h2>About this model</h2>
+   <p class="note" style="margin-top:0">/*NOTE*/ Planting beyond the estate is decorative, and lights after dark are illustrative.</p>
+  </section>
+ </div>
+ <p id="foot">Unofficial, estimates only. Not from the developer or HDB. <a href="#" id="discLink">Read the disclaimer</a></p>
+</aside>
