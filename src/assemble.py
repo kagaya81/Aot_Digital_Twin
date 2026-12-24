@@ -1,4 +1,4 @@
-import re,base64
+import re,base64,json
 L=open('../index.v1.src.html').read().split('\n')
 seg=lambda a,b:'\n'.join(L[a-1:b])
 def sub(s,a,b,n=1):
@@ -9,16 +9,16 @@ disc=sub(disc,'id="discOk"','id="discOk" class="btn main"')
 disc=sub(disc,'are included as simplified blocks (HDB heights estimated from storey counts)','are included as simplified blocks; the condos across the TPE')
 disc=sub(disc,'the condos across the TPE; other roads,','the condos across the TPE, other roads,')
 i=disc.index('Zip blind reductions');i=disc.rindex('<li',0,i)
-disc=disc[:i]+'<li><b>Neighbouring buildings are a likeness.</b> Outlines come from the map and heights from published floor counts. Their colours, windows and balconies are generic, and Parktown Residence is shown finished although it is still being built.</li>\n    <li><b>The home interior and furniture are indicative.</b> The walk-in homes are the nine unit types traced from their floor plans, mirrored where a stack is, and shown the same for every stack of that type. Level 1 homes use the same layout with a private enclosed space (PES) in place of the balcony; its size and edges are assumed. Measure on site before buying furniture or planning works.</li>\n    '+disc[i:]
+disc=disc[:i]+'<li><b>Shared rooms under blocks 49, 51 and 59 are a likeness.</b> Which room is where follows the numbers on the site plan, and the sizes follow the published fact sheet. Their exact outlines, glass, columns and furniture are my guess.</li>\n    <li><b>Neighbouring buildings are a likeness.</b> Outlines come from the map and heights from published floor counts. Their colours, windows and balconies are generic, and Parktown Residence is shown finished although it is still being built.</li>\n    <li><b>The home interior and furniture are indicative.</b> The walk-in homes are the nine unit types traced from their floor plans, mirrored where a stack is, and shown the same for every stack of that type. Level 1 homes use the same layout with a private enclosed space (PES) in place of the balcony; its size and edges are assumed. Measure on site before buying furniture or planning works.</li>\n    '+disc[i:]
 note=re.findall(r'<p class="note">(Built on.*?)</p>',seg(130,146),re.S)[0]
 head=sub(sub(head,'/*DISC*/',disc),'/*NOTE*/',note)
 F=seg(327,327)
-m1=sub(sub(open('m1.js').read(),'/*F*/',F),'__SHRUBS__',open('../shrubs.json').read())
+m1=sub(sub(open('m1.js').read(),'/*F*/',F),'__SHRUBS__',json.dumps(json.load(open('../shrubs.json'))+json.load(open('../ground.json'))['ferns'],separators=(',',':')))
 m1=sub(m1,'__POOLS__',open('../pools_auto.json').read());m1=sub(m1,'__STACKS__',open('../stacks2.json').read());m1=sub(m1,'__FAR__',open('../far.json').read()+';{const q='+open('../near.json').read()+';F.nb.tenet=q.tenet;F.nb.hdb=q.hdb;F.far.r.push(...q.r);F.far.p.push(...q.p);F.far.d=q.d}')
 m0=seg(267,299)
 m0=sub(m0,"['Aerial',[1900,2350,360],[1050,950,0]]",open('aerial.txt').read().strip())
 m0=sub(m0,"['50 m lap pool',[150,1085,2.5],[500,945,4]]","['50 m lap pool',[180,1100,2.4],[560,930,9]]")
-m0=sub(m0,"['Tennis court',","['Clubhouse',[840,560,9],[715,440,6]],\n ['Lazy pods',[1000,330,15],[880,440,2]],\n ['Water courtyard',[566,985,3],[600,900,6]],\n ['Forest dining',[305,382,21],[306,478,1.5]],\n ['Playground',[140,545,9],[168,464,1.5]],\n ['Waterside pavilions',[1170,860,10],[1275,790,2]],\n ['Tennis court',")
+m0=sub(m0,"['Tennis court',","['Clubhouse',[840,560,9],[715,440,6]],\n ['Lazy pods',[1000,330,15],[880,440,2]],\n ['Water courtyard',[566,985,3],[600,900,6]],\n ['Grand lobby',[583,1101,2.1],[616,1076,2.1]],\n ['Cabana park',[668,838,2],[628,805,1.6]],\n ['Reading room',[484,993,2],[502,1034,2]],\n ['Forest dining',[305,382,21],[306,478,1.5]],\n ['Playground',[140,545,9],[168,464,1.5]],\n ['Waterside pavilions',[1170,860,10],[1275,790,2]],\n ['Tennis court',")
 # --- facilities
 fac=seg(440,539)
 i=fac.index(' function label(name,p,y)');j=fac.index(' // pavilion:')
@@ -53,7 +53,10 @@ i=fac.index(' // Clubhouse: curved');j=fac.index(' // main drop-off:')
 k=fac.index(' // rock climbing wall (23)');k2=fac.index(' // adventure playground (64)')
 rock=fac[k:k2].split('\n',1)[1]
 fac=fac[:i]+open('fac2.js').read().replace('/*ROCK*/',rock)+fac[j:]
-fac=sub(fac,"const facLabels=[]","const PAVED=[[713,1060],[718,1074],[690,1086],[633,1106],[608,1114],[566,1118],[554,1108],[544,1048],[534,1021],[556,1002],[616,980],[654,969],[683,972],[705,1032]];\nconst timberRib=new THREE.MeshStandardMaterial({color:0x8a5f33,roughness:.55,metalness:.15}),COURT=[],SLIDE=[],_Yf=new THREE.Vector3(0,1,0);\nconst facLabels=[]")
+fac=sub(fac,'/*GROUND*/',open('ground.js').read().rstrip())
+fac=sub(fac,"label('Main Drop-off · Grand Lobby'","label('Main Drop-off'")
+GR=open('../ground.json').read()
+fac=sub(fac,"const facLabels=[]","const GND="+GR+",GROB=[];\nconst PAVED=[[713,1060],[718,1074],[690,1086],[633,1106],[608,1114],[566,1118],[554,1108],[544,1048],[534,1021],[556,1002],[616,980],[654,969],[683,972],[705,1032]];\nconst timberRib=new THREE.MeshStandardMaterial({color:0x8a5f33,roughness:.55,metalness:.15}),COURT=[],SLIDE=[],_Yf=new THREE.Vector3(0,1,0);\nconst facLabels=[]")
 # tall trees in the courtyard and clubhouse screen
 fac+='''
 {const r=rnd(33),n=COURT.length,L=LOBES[1].concat([[.1,.62,.05,.42]]),lv=new THREE.InstancedMesh(cards(L,PHONE?9:14,88),TREE.leaf,n),tk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.55,1,1,8).translate(0,.5,0),TREE.bark,n),M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();

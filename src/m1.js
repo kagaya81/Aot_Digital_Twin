@@ -333,7 +333,7 @@ function placeTags(){const w=view.clientWidth,h=view.clientHeight,live=[];
  for(const o of live){if(!o.w)o.w=o.el.textContent.length*7.6+18;const clash=(o.style==='block'||o.style==='near')&&(o.hid||put.some(p=>Math.abs(p.x-o.x)<(p.w+o.w)/2-4&&Math.abs(p.y-o.y)<22));o.el.hidden=clash;if(!clash){put.push(o);o.el.style.transform=`translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`}}}
 
 // ---- stacks ----
-const stacks=[], labels=[], LOBBY=new Set(['18','19','21','24']);   // the drop-off blocks stand on columns
+const stacks=[], labels=[];
 const group=new THREE.Group();scene.add(group);
 for(const id of Object.keys(F.stacks).sort()){
  const d=F.stacks[id];const g=new THREE.Group();
@@ -356,7 +356,8 @@ for(const id of Object.keys(F.stacks).sort()){
   if(k==='door')return L>1.4?[2,Math.max(1,Math.round(L/3.2)),(seed+i)%COLS]:[3,.5,.1];
   if(k==='glazed'&&L>1.2)return[1,1,(seed+i*2)%COLS];
   if(k==='service'&&L>2)return[3,Math.max(1,Math.round(L/3.6)),1+(seed+i)%2];return[3,Math.min(.8,L/12),.1]};
- g.userData={id,block:d.block,c:new THREE.Vector3(cx,0,cz),q,u,v,outDir,shape:shapeOf(d.poly),pts,type,kind,sg,lobby:LOBBY.has(id),data:d,bays,bump:d.bump?d.bump.map(toW):null};
+ g.userData={id,block:d.block,c:new THREE.Vector3(cx,0,cz),q,u,v,outDir,shape:shapeOf(d.poly),pts,type,kind,sg,low:(d.from||1)-1,   // storeys without homes at the foot of the block
+  data:d,bays,bump:d.bump?d.bump.map(toW):null};
  group.add(g);stacks.push(g);
 }
 const cores=Object.entries(F.cores).map(([b,c])=>{const p=c.map(toW),xs=p.map(a=>a[0]),zs=p.map(a=>a[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,mz=(Math.min(...zs)+Math.max(...zs))/2;
@@ -385,45 +386,44 @@ function build(){
  const h=floors*STOREY,WL=new Walls(4),WC=new Walls(2);
  for(const g of stacks){for(const c of g.children)c.geometry.dispose();g.clear()}
  for(const i of inst){scene.remove(i);i.dispose()}inst=[];
- const white=[],glass=[],rail=[],lamp=[],lr=rnd(91),fin=[],ledge=[],bronze=[],crown=[],bars=[],barsS=[],grey=[],hole=[],col=[],H1=h+CROWN,full=mode==='facade';
+ const white=[],glass=[],rail=[],lamp=[],lr=rnd(91),fin=[],ledge=[],bronze=[],crown=[],bars=[],barsS=[],grey=[],hole=[],H1=h+CROWN,full=mode==='facade';
  for(const g of stacks){
-  const {id,q,u,v,outDir,shape,pts,type,kind,sg,lobby}=g.userData,dd=g.userData.data;
+  const {id,q,u,v,outDir,shape,pts,type,kind,sg,low}=g.userData,yL=low*STOREY,dd=g.userData.data;
   const flat=mode==='plan'?lin(planColour(id)):mode==='safety'?lin(ZIP.has(id)?0xf2a20c:DOOR.has(id)?0xf07fb4:0xe6e6e0):[1,1,1];
   const colour=mode==='noise'?f=>lin(noiseHex(NTAB[id][Math.max(f,2)-1][0]-ZIPIL[zip])):()=>flat;
-  WL.prism(pts,0,floors,STOREY,{type,colour,roof:mode==='facade'?[.82,.81,.79]:colour(floors),row:(+id)%ROWS,skip:lobby?1:0,gap:cut&&cut.id===id?cut.floor-1:-1});
-  if(lobby){const y1=STOREY,sh=worldShape(pts);const band=new THREE.Mesh(extrude(sh,.55,y1-.55),full?drumMat:paleMat);band.castShadow=true;band.receiveShadow=true;g.add(band);
-   const cxz=g.userData.c;pts.forEach((p,i)=>{if(i%2)return;const d=Math.hypot(cxz.x-p[0],cxz.z-p[1])||1,x=p[0]+(cxz.x-p[0])/d*.9,z=p[1]+(cxz.z-p[1])/d*.9;_M.compose(new THREE.Vector3(x,1.4,z),_Q.setFromAxisAngle(_Y,-Math.atan2(u.z,u.x)),new THREE.Vector3(.7,2.8,.7));col.push(_M.clone())})}
-  if(g.userData.bump)WL.prism(g.userData.bump,0,floors,STOREY,{type:(a,b,L,i)=>L<1.9?[3,L/3.4,.1]:[3,1,1+(+id+i)%5],colour:mode==='noise'?()=>[.82,.8,.77]:colour,roof:[.92,.91,.89],gap:cut&&cut.id===id?cut.floor-1:-1});
+  WL.prism(pts,0,floors,STOREY,{type,colour,roof:mode==='facade'?[.82,.81,.79]:colour(floors),row:(+id)%ROWS,skip:low,gap:cut&&cut.id===id?cut.floor-1:-1});
+  if(low){const y1=yL,sh=worldShape(pts);const band=new THREE.Mesh(extrude(sh,.55,y1-.55),full?drumMat:paleMat);band.castShadow=true;band.receiveShadow=true;g.add(band);}
+  if(g.userData.bump)WL.prism(g.userData.bump,0,floors,STOREY,{skip:low,type:(a,b,L,i)=>L<1.9?[3,L/3.4,.1]:[3,1,1+(+id+i)%5],colour:mode==='noise'?()=>[.82,.8,.77]:colour,roof:[.92,.91,.89],gap:cut&&cut.id===id?cut.floor-1:-1});
   const pk=new THREE.Mesh(extrude(shape,h));pk.visible=false;pk.userData.stack=g;g.add(pk);     // unseen, only for clicking
   if(dd.ledges)for(const [a,b] of dd.ledges){const A=toW(a),B=toW(b);for(let f=2;f<=floors;f++)edgeBox(white,A,B,(f-1)*STOREY+.08,.16,.5)}
   // facade relief, wall by wall
-  pts.forEach((p,i)=>{const n=pts[(i+1)%pts.length],L=Math.hypot(n[0]-p[0],n[1]-p[1]);if(L<.4)return;const k=kind(p,n,L),dx=(n[0]-p[0])/L,dz=(n[1]-p[1])/L,ox=dz*sg,oz=-dx*sg,at=(t,o)=>[p[0]+dx*t+ox*o,p[1]+dz*t+oz*o],y0=lobby?STOREY:0,Q=new THREE.Quaternion().setFromAxisAngle(_Y,-Math.atan2(dz,dx));
+  pts.forEach((p,i)=>{const n=pts[(i+1)%pts.length],L=Math.hypot(n[0]-p[0],n[1]-p[1]);if(L<.4)return;const k=kind(p,n,L),dx=(n[0]-p[0])/L,dz=(n[1]-p[1])/L,ox=dz*sg,oz=-dx*sg,at=(t,o)=>[p[0]+dx*t+ox*o,p[1]+dz*t+oz*o],y0=yL,Q=new THREE.Quaternion().setFromAxisAngle(_Y,-Math.atan2(dz,dx));
    const post=(list,t,o,w,d,a,b)=>{const c=at(t,o);_M.compose(new THREE.Vector3(c[0],(a+b)/2,c[1]),Q,new THREE.Vector3(w,b-a,d));list.push(_M.clone())};
    if(k==='glazed'&&L>1.2){
     const pv=pts[(i+pts.length-1)%pts.length],nx=pts[(i+2)%pts.length],end=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]);return l>=.4&&kind(a,b,l)!=='glazed'?.13:l<.4?.05:.03};      // the dark band stops inside the white one round each corner
     edgeBox(crown,at(end(pv,p),-.08),at(L-end(n,nx),-.08),h+CROWN/2-.05,CROWN,.22);edgeBox(white,at(0,.02),at(L,.02),H1+.05,.12,.8)}
    else{edgeBox(white,at(-.05,-.13),at(L+.05,-.13),h+CROWN/2,CROWN,.26);
     if(k==='service'&&L>3&&full){const cc=cores.find(c=>c.b===String(g.userData.block)),far=Math.hypot(p[0]-cc.mx,p[1]-cc.mz)>Math.hypot(n[0]-cc.mx,n[1]-cc.mz),w=Math.min(2.3,L*.5),t0=far?.15:L-.15-w,t1=t0+w;
-     for(let f=2;f<=floors;f++){const y=(f-1)*STOREY,c=at((t0+t1)/2,.5);edgeBox(white,at(t0,.5),at(t1,.5),y+.05,.14,1.05);edgeBox(bars,at(t0,1),at(t1,1),y+.65,1,.03);const e=far?t0:t1;edgeBox(barsS,at(e,.02),at(e,1),y+.65,1,.03);
+     for(let f=Math.max(2,low+1);f<=floors;f++){const y=(f-1)*STOREY,c=at((t0+t1)/2,.5);edgeBox(white,at(t0,.5),at(t1,.5),y+.05,.14,1.05);edgeBox(bars,at(t0,1),at(t1,1),y+.65,1,.03);const e=far?t0:t1;edgeBox(barsS,at(e,.02),at(e,1),y+.65,1,.03);
       _M.compose(new THREE.Vector3(c[0],y+.5,c[1]),Q,new THREE.Vector3(1.5,.75,.38));grey.push(_M.clone())}}}});
   // bedroom bays as on the floor plan and the site photos: a ledge at every floor, one slim fin a third of the way across,
   // a brown wall between the master bedroom and its neighbour, grey between the others, white at the ends
-  {const o=outDir,Q=new THREE.Quaternion().setFromAxisAngle(_Y,-Math.atan2(u.z,u.x)),y0=lobby?STOREY:0,post=(list,p,w,dp,a,b)=>{_M.compose(new THREE.Vector3(p[0]+o.x*(dp-.14)/2,(a+b)/2,p[1]+o.z*(dp-.14)/2),Q,new THREE.Vector3(w,b-a,dp+.14));list.push(_M.clone())};
+  {const o=outDir,Q=new THREE.Quaternion().setFromAxisAngle(_Y,-Math.atan2(u.z,u.x)),y0=yL,post=(list,p,w,dp,a,b)=>{_M.compose(new THREE.Vector3(p[0]+o.x*(dp-.14)/2,(a+b)/2,p[1]+o.z*(dp-.14)/2),Q,new THREE.Vector3(w,b-a,dp+.14));list.push(_M.clone())};
    g.userData.bays.forEach((w,i)=>{const e1=/^(06|24|29|38|41|50)$/.test(id)?.29:.25,e0=.2-e1/2,L=Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]),at=t=>[w.a[0]+(w.b[0]-w.a[0])*t,w.a[1]+(w.b[1]-w.a[1])*t],mid=at(.5),wall=(t,c)=>c==='b'?post(bronze,at(t),.2,.8,y0,h+CROWN):c==='g'?post(ledge,at(t),.2,.62,y0,h+.1):post(white,at(t),e1,.66,y0,H1);
     post(fin,at(w.t),.1,.5,y0,h+.1);if(!i)wall(e0/L,w.l);wall(i===g.userData.bays.length-1?1-e0/L:1,w.r);
-    for(let f=lobby?1:0;f<=floors;f++){_M.compose(new THREE.Vector3(mid[0]+o.x*.29,f*STOREY+(f?.13:.05),mid[1]+o.z*.29),Q,new THREE.Vector3(L-.12,.2,.58));ledge.push(_M.clone())}})}      // ledges stop inside the walls, never flush with their outer faces
+    for(let f=low;f<=floors;f++){_M.compose(new THREE.Vector3(mid[0]+o.x*.29,f*STOREY+(f?.13:.05),mid[1]+o.z*.29),Q,new THREE.Vector3(L-.12,.2,.58));ledge.push(_M.clone())}})}      // ledges stop inside the walls, never flush with their outer faces
   // balcony: slab per floor, glass on the two open sides, rail on top, roof over the top floor
   const c0=q[0],c1=q[1],c3=q[3],cen=[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2];
   const ang=-Math.atan2(u.z,u.x),bw=u.length(),bd=v.length();
-  for(let f=2;f<=floors+1;f++){const y=(f-1)*STOREY;
+  for(let f=Math.max(2,low+1);f<=floors+1;f++){const y=(f-1)*STOREY;
    _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(cen[0],y+.1,cen[1]),_Q,new THREE.Vector3(bw+.15,.3,bd+.2));(full?ledge:white).push(_M.clone());
    if(lr()<.5){_M.compose(new THREE.Vector3(cen[0],y-.07,cen[1]),_Q,new THREE.Vector3(.7,.05,.7));lamp.push(_M.clone())}
    if(f<=floors){edgeBox(glass,c0,c1,y+.8,1.1,.04);edgeBox(rail,c0,c1,y+1.37,.05,.07);if(!dd.sideWall){edgeBox(glass,c0,c3,y+.8,1.1,.04);edgeBox(rail,c0,c3,y+1.37,.05,.07)}else if(dd.ret>.9){const rt=dd.ret-.63,e=[c1[0]+(q[2][0]-c1[0])/bd*rt,c1[1]+(q[2][1]-c1[1])/bd*rt];edgeBox(glass,c1,e,y+.8,1.1,.04);edgeBox(rail,c1,e,y+1.37,.05,.07)}}}
   // C1 and C2P: the solid wall is on the bedroom side, set against that window's own wall; the outer corner is railing for a metre, then wall back to the living room
   const vx=(c3[0]-c0[0])/bd,vz=(c3[1]-c0[1])/bd,ux=(c1[0]-c0[0])/bw,uz=(c1[1]-c0[1])/bw,s0=dd.outer?[c0[0]-ux*.1,c0[1]-uz*.1]:c0;
-  if(dd.outer){const rt=dd.ret-.63,wa=t=>[c1[0]+vx*t+ux*.02,c1[1]+vz*t+uz*.02];edgeBox(white,wa(rt),wa(bd+.3),H1/2,H1,.24)}
-  if(dd.sideWall)edgeBox(white,s0,[s0[0]+vx*(bd+.3),s0[1]+vz*(bd+.3)],H1/2,H1,.34);      // runs a little past the window line, so no sliver of it shows at the corner
-  _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(s0[0],(h+.5)/2,s0[1]),_Q,new THREE.Vector3(.2,h+.5,.42));white.push(_M.clone());   // balcony corner post
+  if(dd.outer){const rt=dd.ret-.63,wa=t=>[c1[0]+vx*t+ux*.02,c1[1]+vz*t+uz*.02];edgeBox(white,wa(rt),wa(bd+.3),(H1+yL)/2,H1-yL,.24)}
+  if(dd.sideWall)edgeBox(white,s0,[s0[0]+vx*(bd+.3),s0[1]+vz*(bd+.3)],(H1+yL)/2,H1-yL,.34);      // runs a little past the window line, so no sliver of it shows at the corner
+  _Q.setFromAxisAngle(_Y,ang);_M.compose(new THREE.Vector3(s0[0],(h+.5+yL)/2,s0[1]),_Q,new THREE.Vector3(.2,h+.5-yL,.42));white.push(_M.clone());   // balcony corner post
  }
  for(const c of cores){WC.prism(c.pts,0,floors,STOREY,{type:(a,b,L)=>L>1.6?[1,1,0]:[1,.12,0],top:2.6,roof:[.8,.8,.79]});
   const dg=extrude(worldShape(c.drum),h+3.4);const dm=new THREE.Mesh(dg,full?drumMat:paleMat);dm.castShadow=dm.receiveShadow=true;scene.add(dm);inst.push(Object.assign(dm,{dispose(){dg.dispose()}}));
@@ -433,7 +433,7 @@ function build(){
  bodies=[new THREE.Mesh(WL.geo(),matSet(mode==='facade'?'real':'pale')),new THREE.Mesh(WC.geo(),[roofMat,coreMat])];
  for(const m of bodies){m.castShadow=m.receiveShadow=true;scene.add(m)}
  const mk=(list,mat,sh=true,shape=unitBox)=>{const im=new THREE.InstancedMesh(shape,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=sh;im.receiveShadow=true;scene.add(im);inst.push(im)};
- mk(trimmed(white),whiteMat);mk(trimmed(fin),full?bladeMat:paleMat);mk(trimmed(ledge),full?ledgeMat:paleMat);mk(trimmed(bronze),full?bronzeMat:paleMat);mk(crown,full?crownMat:paleMat);mk(col,whiteMat);mk(trimmed(hole),voidMat,false);if(full){mk(trimmed(bars),barMat,true,flatPanel);mk(trimmed(barsS),barMatS,true,flatPanel);mk(trimmed(grey),ledgeMat)}mk(trimmed(rail),railMat);mk(trimmed(glass),balcGlass,false);mk(lamp,lampMat,false);
+ mk(trimmed(white),whiteMat);mk(trimmed(fin),full?bladeMat:paleMat);mk(trimmed(ledge),full?ledgeMat:paleMat);mk(trimmed(bronze),full?bronzeMat:paleMat);mk(crown,full?crownMat:paleMat);mk(trimmed(hole),voidMat,false);if(full){mk(trimmed(bars),barMat,true,flatPanel);mk(trimmed(barsS),barMatS,true,flatPanel);mk(trimmed(grey),ledgeMat)}mk(trimmed(rail),railMat);mk(trimmed(glass),balcGlass,false);mk(lamp,lampMat,false);
  for(const l of labels)if(!l.userData.fixed)l.position.y=h+6;
  if(sel)showUnit(sel.stack,sel.floor,false);
  drawBlinds();redraw();

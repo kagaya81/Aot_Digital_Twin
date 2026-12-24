@@ -93,6 +93,7 @@
   bx(-1.2,1.55,.1,1.4,.1,1,mTimber);bx(1.6,1.55,-1.4,1.4,.1,1,mTimber);
   const sm=new THREE.MeshStandardMaterial({color:0x1f7a46,roughness:.35}),cv=new THREE.CatmullRomCurve3([V3(v.x-2.9,1.7,v.z+1.8),V3(v.x-3.1,1.4,v.z+2.6),V3(v.x-3.6,.7,v.z+4),V3(v.x-3.9,.28,v.z+5.1)]),ps=cv.getPoints(10);const sl=[];for(let i=1;i<ps.length;i++)bar(sl,ps[i-1],ps[i],.1,1);SLIDE.push([sl,sm]);
   label('Adventure Playground',[168,464],9)}
+/*GROUND*/
  // plant room by the carpark ramp
  {const c=W2([1345,852]),b=add(new THREE.Mesh(new THREE.BoxGeometry(6.6,2.6,3.6),[crownMat,crownMat,mRoofG,mWall,crownMat,crownMat]));b.position.set(c.x,1.3,c.z);b.rotation.y=yawOf(42)}
  {const many=(L,mat)=>{if(!L.length)return;const im=new THREE.InstancedMesh(unitBox,mat,L.length);L.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;scene.add(im)};many(slat,slatMat);many(rib,timberRib);many(cream,mWhite);for(const [l,m] of SLIDE)many(l,m)}

@@ -26,6 +26,7 @@ let sel=null;
 const info=document.getElementById('info');
 const pad=n=>String(n).padStart(2,'0');
 function feature(id){return ZIP.has(id)?'Door limiters and zip blinds':DOOR.has(id)?'Door limiters':'None marked on the plan'}
+const underOf=id=>[...new Set(GND.rooms.filter(r=>r.k===id).map(r=>r.n))].join(', ')||'open lobby';
 function showUnit(m,floor,fly=true){
  sel={stack:m,floor};const {id,block,c,q,u,v,outDir,shape}=m.userData;const h=floors*STOREY;
  if(floor&&floor<=floors){hl.geometry.dispose();const g=extrude(shape,STOREY*.9,(floor-1)*STOREY+.16);
@@ -34,7 +35,7 @@ function showUnit(m,floor,fly=true){
  pin.position.set((q[0][0]+q[1][0])/2,floor?Math.min(floor,floors)*STOREY+.6:h+4,(q[0][1]+q[1][1])/2);
  const ti=TYPEINFO[m.userData.data.type];
  info.innerHTML=`<div class="big">${pk}</div><div class="where">Block ${block}${floor?`, storey ${floor} of 14`:''}</div>
- <dl class="facts"><dt>${floor===1?'PES':'Balcony'} faces</dt><dd>${compassOf(m)[0].toUpperCase()+compassOf(m).slice(1)}</dd>${ti?`<dt>Type</dt><dd>${ti}</dd>`:''}<dt>Safety</dt><dd>${feature(id)}</dd></dl>
+ <dl class="facts"><dt>${floor===1?'PES':'Balcony'} faces</dt><dd>${compassOf(m)[0].toUpperCase()+compassOf(m).slice(1)}</dd>${ti?`<dt>Type</dt><dd>${ti}</dd>`:''}<dt>Safety</dt><dd>${feature(id)}</dd>${!floor&&m.userData.data.from>1?`<dt>Levels 1 and 2</dt><dd>${underOf(id)}</dd>`:''}</dl>
  <div class="acts">${floor?`${canEnter(id,floor)?'<button id="enter" class="btn main">Enter this unit</button>':'<button id="fromUnit" class="btn main">Stand on the balcony</button>'}`:''}<button id="zoomTo" class="btn">See the stack</button></div>`;
  document.getElementById('zoomTo').onclick=()=>{flyTo(c.clone().addScaledVector(outDir,50).setY(h+35),c.clone().setY(h*.45));peek()};
  const fu=document.getElementById('fromUnit');
@@ -84,7 +85,7 @@ document.getElementById('find').onsubmit=e=>{e.preventDefault();const q=document
  const id=pad(+mm[2]),f=mm[1]?+mm[1]:0;const m=stacks.find(s=>s.userData.id===id);
  if(!m){info.textContent=`Stack ${id} is not on the plan. Stacks run from 01 to 56.`;return}
  if(f&&(f<1||f>14)){info.textContent='Floors run from 01 to 14.';return}
- if(f&&f<F.stacks[id].from){info.textContent=`Homes in stack ${id} start from floor ${pad(F.stacks[id].from)}.`;return}
+ if(f&&f<F.stacks[id].from){info.textContent=`Homes in stack ${id} start from floor ${pad(F.stacks[id].from)}. Levels 1 and 2 are shared space: ${underOf(id)}.`;return}
  if(f>floors){floors=14;fl.value=14;flOut.textContent=14;build()}
  showUnit(m,f)};
 

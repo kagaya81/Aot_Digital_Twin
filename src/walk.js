@@ -5,7 +5,8 @@ const SITE=[[655,75],[790,80],[930,235],[1130,420],[1320,640],[1488,850],[1492,9
 const WM=(()=>{const w=W/2,h=H/2,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.scale(.5,.5);
  const px=a=>[(a[0]+W*S/2)/S,(a[1]+H*S/2)/S],poly=(p,r)=>{g.beginPath();p.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.closePath();g.fill();if(r){g.lineWidth=2*r/S;g.lineJoin='round';g.stroke()}},disc=(p,r)=>{g.beginPath();g.arc(p[0],p[1],r/S,0,7);g.fill()};
  g.fillStyle=g.strokeStyle='#000';g.fillRect(0,0,W,H);g.fillStyle='#fff';poly(SITE);g.fillStyle='#000';
- for(const id in F.stacks){if(LOBBY.has(id))continue;poly(F.stacks[id].poly,.4);if(F.stacks[id].bump)poly(F.stacks[id].bump,.4)}
+ for(const id in F.stacks){if(F.stacks[id].from>1)continue;poly(F.stacks[id].poly,.4);if(F.stacks[id].bump)poly(F.stacks[id].bump,.4)}
+ for(const p of GROB)poly(p,.3);for(const p of GND.cols)disc(p,.7);      // rooms, seats and columns under blocks 49, 51 and 59
  for(const c of cores){poly(c.pts.map(px),.35);poly(c.drum.map(px),.35)}
  for(const p of F.pools){g.beginPath();for(const r of [p.o,...(p.h||[])]){r.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.closePath()}g.fill('evenodd');g.lineWidth=.7/S;g.lineJoin='round';g.stroke()}
  for(const p of [[[712,352],[762,374],[738,408],[704,392]],[[572,502],[606,504],[606,538],[572,540]]])poly(p,.35);        // rooms under the clubhouse
@@ -20,7 +21,7 @@ const lawnGrass=(()=>{const p=[],n=[],c=[],r=rnd(97);for(let i=0;i<9;i++){const 
  const m=new THREE.MeshStandardNodeMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.8});m.normalNode=normalize(normalViewGeometry);const w=positionLocal;m.positionNode=w.add(vec3(sin(wT.mul(2).add(w.x.mul(1.7)).add(w.z)).mul(.10).mul(w.y),0,0));
  const im=new THREE.InstancedMesh(g,m,TOP===2?16000:1);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.visible=false;im.setColorAt(0,new THREE.Color(1,1,1));im.userData.at=[1e6,0];scene.add(im);return im})();
 function grassAt(x,z){lawnGrass.visible=true;const a=lawnGrass.userData.at;if(Math.hypot(x-a[0],z-a[1])<3)return;a[0]=x;a[1]=z;const st=.17,R=13,M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();let n=0;
- for(let i=Math.floor((x-R)/st);i<(x+R)/st&&n<16000;i++)for(let j=Math.floor((z-R)/st);j<(z+R)/st&&n<16000;j++){const h=Math.abs(Math.sin(i*127.1+j*311.7)*43758.5453)%1,h2=(h*97.3)%1,X=(i+h)*st,Z=(j+h2)*st,d=Math.hypot(X-x,Z-z);if(d>R||h2<(d/R)**2*.85)continue;const k=LG(X,Z);if(!k||!WM.at(X,Z)||inPoly([(X+W*S/2)/S,(Z+H*S/2)/S],PAVED))continue;
+ for(let i=Math.floor((x-R)/st);i<(x+R)/st&&n<16000;i++)for(let j=Math.floor((z-R)/st);j<(z+R)/st&&n<16000;j++){const h=Math.abs(Math.sin(i*127.1+j*311.7)*43758.5453)%1,h2=(h*97.3)%1,X=(i+h)*st,Z=(j+h2)*st,d=Math.hypot(X-x,Z-z);if(d>R||h2<(d/R)**2*.85)continue;const k=LG(X,Z);if(!k||!WM.at(X,Z)||inPoly([(X+W*S/2)/S,(Z+H*S/2)/S],PAVED)||GND.pave.some(p=>inPoly([(X+W*S/2)/S,(Z+H*S/2)/S],p)))continue;
   q.setFromAxisAngle(_Yf,h*6.283);const s=.75+h2*.7;M.compose(new THREE.Vector3(X,0,Z),q,new THREE.Vector3(s,s*(1-d/R*.5),s));lawnGrass.setMatrixAt(n,M);c.setRGB(k[0]/255*.92,k[1]/255,k[2]/255*.6,THREE.SRGBColorSpace);lawnGrass.setColorAt(n++,c)}
  lawnGrass.count=n;lawnGrass.instanceMatrix.needsUpdate=true;lawnGrass.instanceColor.needsUpdate=true}
 const nearFree=(x,z)=>{for(let r=0;r<40;r+=.4)for(let a=0;a<6.28;a+=r?Math.max(.12,.4/r):7){const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(WM.at(X,Z))return[X,Z]}return null};
