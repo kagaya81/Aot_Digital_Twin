@@ -18,11 +18,12 @@ m1=sub(m1,'__POOLS__',open('../pools_auto.json').read());m1=sub(m1,'__STACKS__',
 m0=seg(267,299)
 m0=sub(m0,"['Aerial',[1900,2350,360],[1050,950,0]]",open('aerial.txt').read().strip())
 m0=sub(m0,"['50 m lap pool',[150,1085,2.5],[500,945,4]]","['50 m lap pool',[180,1100,2.4],[560,930,9]]")
-m0=sub(m0,"['Tennis court',","['Clubhouse',[840,560,9],[715,440,6]],\n ['Lazy pods',[1000,330,15],[880,440,2]],\n ['Water courtyard',[566,985,3],[600,900,6]],\n ['Grand lobby',[583,1101,2.1],[616,1076,2.1]],\n ['Cabana park',[668,838,2],[628,805,1.6]],\n ['Reading room',[484,993,2],[502,1034,2]],\n ['Forest dining',[305,382,21],[306,478,1.5]],\n ['Playground',[140,545,9],[168,464,1.5]],\n ['Waterside pavilions',[1366,806,11],[1284,828,.5]],\n ['Tennis court',")
+m0=sub(m0,"['Water garden'","['Water Oasis'");m0=sub(m0,"['Drop-off'","['Main drop off'")
+m0=sub(m0,"['Tennis court',","['Clubhouse',[840,560,9],[715,440,6]],\n ['Lazy pods',[1000,330,15],[880,440,2]],\n ['Water courtyard',[566,985,3],[600,900,6]],\n ['Grand lobby',[583,1101,2.1],[616,1076,2.1]],\n ['Cabana park',[668,838,2],[628,805,1.6]],\n ['Reading room',[484,993,2],[502,1034,2]],\n ['Forest dining',[305,382,21],[306,478,1.5]],\n ['Adventure playground',[140,545,9],[168,464,1.5]],\n ['Waterside pavilions',[1366,806,11],[1284,828,.5]],\n ['Tennis court',")
 # --- facilities
 fac=seg(440,539)
 i=fac.index(' function label(name,p,y)');j=fac.index(' // pavilion:')
-fac=fac[:i]+" function label(name,p,y){const sp=tag(name,'place'),v=W2(p);sp.position.set(v.x,y,v.z);sp.visible=false;scene.add(sp);facLabels.push(sp);FAC.push({name,p,y})}\n"+fac[j:]
+fac=fac[:i]+" function label(name,p,y){const sp=tag(name,'place'),v=W2(p);sp.position.set(v.x,y,v.z);sp.visible=false;scene.add(sp);facLabels.push(sp);FAC.push({name,p,y})}\n"+re.sub(r"label\('[^']*',\[[\d.,]+\],[\d.]+\);?","",fac[j:])
 fac=sub(fac,"mRoofG=M(0x7fa65a,{roughness:.95})","mRoofG=M(0xffffff,{map:grassTex2,roughness:1}), mSlab=M(0xf3f1ec,{roughness:.6})")
 fac=sub(fac,"mTimber=M(0x8a6040)","mTimber=M(0xffffff,{map:plankTex,roughness:.8})")
 fac=sub(fac,"mThatch=M(0x6e5a3e,{roughness:1,flatShading:true})","mThatch=M(0xffffff,{map:thatchTex,roughness:1})")
@@ -47,15 +48,16 @@ fac=sub(fac,"  const [ix,iz]=toW([614,1185])","  glowPoints(glowAt,0xffcf94,6,.5
 fac=sub(fac,"FAC=[], rr=","FAC=[], glowAt=[], rr=")
 fac=sub(fac,"'#e8453c','#f2c84b','#3fa9f5','#7bd36b','#f08bd0'","'#8f9a84','#d3cdb8','#77806f','#b9b7a4','#5f6a63'");fac=sub(fac,'3+rr()*3,0,7','9+rr()*14,0,7');fac=sub(fac,'i<60','i<34')
 # timber decks around pods etc keep their shapes; the drive from the gate to the street
-i=fac.index("  const mid=lerp(lerp(P[0],P[1],.5)");j=fac.index("  label('Guardhouse'");fac=fac[:i]+fac[j:]   # no booth under the entrance canopy
+i=fac.index("  const mid=lerp(lerp(P[0],P[1],.5)");j=fac.index("booth.rotation.y=yaw;")+21;fac=fac[:i]+fac[j:]   # no booth under the entrance canopy
 fac=sub(fac," // guardhouse: flat gantry"," {const dr=new THREE.Mesh(extrude(shapeOf([[528,1262],[618,1271],[628,1296],[652,1322],[486,1299],[516,1288]]),.02,.2),M(0x62615e,{roughness:.95}));dr.receiveShadow=true;g.add(dr)}\n // guardhouse: flat gantry")
 i=fac.index(' // Clubhouse: curved');j=fac.index(' // main drop-off:')
 fac=fac[:i]+open('fac2.js').read()+fac[j:]
 fac=sub(fac,'/*PAV*/',open('pav.js').read().rstrip())
 fac=sub(fac,'/*GROUND*/',open('ground.js').read().rstrip())
-fac=sub(fac,"label('Main Drop-off · Grand Lobby'","label('Main Drop-off'")
 GR=open('../ground.json').read()
 fac=sub(fac,"const facLabels=[]","const PAV="+open("../pav.json").read()+",GND="+GR+",GROB=[];\nconst PAVED=[[713,1060],[718,1074],[690,1086],[633,1106],[608,1114],[566,1118],[554,1108],[544,1048],[534,1021],[556,1002],[616,980],[654,969],[683,972],[705,1032]];\nconst timberRib=new THREE.MeshStandardMaterial({color:0x8a5f33,roughness:.55,metalness:.15}),COURT=[],SLIDE=[],_Yf=new THREE.Vector3(0,1,0);\nconst facLabels=[]")
+# names and places of every facility, as numbered on the site plan
+fac+='\n'+open('facs.js').read().replace('__FACS__',open('../facs.json').read())
 # tall trees in the courtyard and clubhouse screen
 fac+='''
 {const r=rnd(33),n=COURT.length,L=LOBES[1].concat([[.1,.62,.05,.42]]),lv=new THREE.InstancedMesh(cards(L,PHONE?9:14,88),TREE.leaf,n),tk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.55,1,1,8).translate(0,.5,0),TREE.bark,n),M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();

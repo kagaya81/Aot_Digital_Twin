@@ -20,7 +20,7 @@
    // the climbing face: pale panels with coloured holds
    const k=Math.round(f.L/1.55);for(let i=0;i<k;i++)f.put(-f.L/2+f.L*(i+.5)/k,.12,.03,f.L/k-.04,WH-.3,.06,i%3===1?0x8d9a86:0xb9b3a2);
    const was=[];for(let i=0;i<n;i++){let x,y,t=0;do{x=(r()-.5)*(f.L-.6);y=.4+r()*(WH-.75)}while(t++<30&&was.some(q=>Math.hypot(q[0]-x,q[1]-y)<.24));was.push([x,y]);const [X,Z]=f.at(x,.075),s=.035+r()*.04;h.setMatrixAt(i,mt.compose(V3(X,y,Z),q0.setFromAxisAngle(_Yf,r()*6),V3(s*1.5,s,s)));h.setColorAt(i,co.setHex(HC[r()*5|0]))}h.castShadow=true;g.add(h)}
-  label('Rock Climbing Wall',[1290,748],6);
+  
   // walkway roof: a thin dark ribbon on slim posts along the water
   const RH=3.02;add(new THREE.Mesh(extrude(shapeOf(P.band),.26,RH),[mCap,mWall]));{const u=flat(P.band,.03,RH-.03,mWhite);u.castShadow=false}
   {const o=P.out;let run=0,nx=.4;for(let i=0;i<o.length-1;i++){const a=toW(o[i]),b=toW(o[i+1]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);while(nx<=run+L){const f=frame(o[i],o[i+1]),x=nx-run-L/2;f.put(x,.09,-.28,.1,RH-.09,.1,DK);if(Math.round(nx/3.1)%2===0)f.lamp(x+.4,RH-.045,-.95,.3,.3);nx+=3.1}run+=L}}
@@ -35,12 +35,12 @@
   {const b=P.bbq,l=b.find(p=>Math.abs(p[1]-746)<.1),s=[1216.6,747.8];pavilion(b,[[b[0],b[1],'grill'],[s,l,'']],3.32,[[[1236,707],1.62],[[1234,727],1.55]])}
   {const a=P.alf;pavilion(a,[[[1225.3,781.3],a[0],''],[a.find(p=>Math.abs(p[0]-1288)<.1),[1273,820.6],'sink']],3.32,[[[1256,790],.62]])}
   {const d=P.din;pavilion(d,[[d[0],d[1],'sink'],[[1286.4,933.6],d.find(p=>Math.abs(p[1]-947)<.1),'']],3.32,[[[1314,908],-1.05],[[1305,926],-1.05]])}
-  label('Family BBQ Pavilion',[1236,712],6);label('Alfresco Pavilion',[1257,790],6);label('Waterfront Dining Pavilion',[1311,914],6);
+  
   // genset: an open cage of dark slats around the machine
   {const [a,b,c,d]=P.gen,f=frame(a,b,mid(P.gen)),D=Math.hypot(...[0,1].map(i=>(c[i]-b[i])*S)),L=f.L,H=2.5,B=0x3d4144,r=rnd(12);f.put(0,.02,-D/2,L,.1,D,0x5c5652);
    for(const y of[.1,H-.12])for(const z of[0,-D])f.put(0,y,z,L,.12,.12,B);for(const y of[.1,H-.12])for(const x of[-1,1])f.put(x*L/2,y,-D/2,.12,.12,D,B);for(const x of[-1,1])for(const z of[0,-D])f.put(x*L/2,.05,z,.16,H-.05,.16,B);
    const n=Math.round(L/.21);for(let i=1;i<n;i++){const x=-L/2+L*i/n;for(const z of[0,-D])f.put(x+(r()-.5)*.05,.2,z,.05,H-.3,.1,B);if(i%2||r()<.55)f.put(x,H-.1,-D/2,.05,.1,D,B)}
    const k=Math.round(D/.21);for(let i=1;i<k;i++)for(const x of[-1,1])f.put(x*L/2,.2,-D*i/k,.1,H-.3,.05,B);
-   f.put(-.5,.12,-D/2,4.2,1.45,1.25,0x59605c);f.put(-.5,1.57,-D/2,3.6,.12,1,0x474c4a);f.put(2.4,.12,-D/2,.9,1.2,.8,0x7a807d);f.stop(0,-D/2,L+.2,D+.2);label('Genset',mid(P.gen),5)}
-  label('Ventilation Shaft',mid(P.shaft[0]),4);
+   f.put(-.5,.12,-D/2,4.2,1.45,1.25,0x59605c);f.put(-.5,1.57,-D/2,3.6,.12,1,0x474c4a);f.put(2.4,.12,-D/2,.9,1.2,.8,0x7a807d);f.stop(0,-D/2,L+.2,D+.2);}
+  
   const im=new THREE.InstancedMesh(unitBox,M(0xffffff,{roughness:.7}),bx.length);bx.forEach(([m,c],i)=>{im.setMatrixAt(i,m);im.setColorAt(i,co.setHex(c))});im.castShadow=im.receiveShadow=true;g.add(im)}

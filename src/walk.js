@@ -11,7 +11,7 @@ const WM=(()=>{const w=W/2,h=H/2,c=document.createElement('canvas');c.width=w;c.
  for(const p of F.pools){g.beginPath();for(const r of [p.o,...(p.h||[])]){r.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.closePath()}g.fill('evenodd');g.lineWidth=.7/S;g.lineJoin='round';g.stroke()}
  for(const p of [[[712,352],[762,374],[738,408],[704,392]],[[572,502],[606,504],[606,538],[572,540]]])poly(p,.35);        // rooms under the clubhouse
  {const a=-18*Math.PI/180,q=7.3/S,s=[[-q,-q],[q,-q],[q,q],[-q,q]].map(([x,y])=>[594+x*Math.cos(a)-y*Math.sin(a),919+x*Math.sin(a)+y*Math.cos(a)]);poly(s,.2)}
- disc([777,433],4.9);disc([1031,450],6);for(const p of [[1056,567],[1103,596],[1108,639]])disc(p,1.9);
+ disc([777,433],4.9);disc([1031,450],6);for(const p of [[1056,578],[1118,599],[1124,638]])disc(p,1.9);
  const d=g.getImageData(0,0,w,h).data;return{w,h,at:(x,z)=>{const i=Math.round((x+W*S/2)/S/2),j=Math.round((z+H*S/2)/S/2);return i>=0&&j>=0&&i<w&&j<h&&d[(j*w+i)*4]>127}}})();
 // blades of grass around the walker, only where the plan shows lawn
 const LG=(()=>{const c=document.createElement('canvas');c.width=W/2;c.height=H/2;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(planTex.image,0,0,W/2,H/2);const d=g.getImageData(0,0,W/2,H/2).data;return(x,z)=>{const i=Math.round((x+W*S/2)/S/2),j=Math.round((z+H*S/2)/S/2);if(i<0||j<0||i>=W/2||j>=H/2)return null;const o=(j*(W/2)+i)*4,r=d[o],v=d[o+1],b=d[o+2];return d[o+3]>200&&v>r+7&&v>b+26&&v>104?[r,v,b]:null}})();
@@ -63,7 +63,7 @@ function walkStep(dt){let mx=walk.stick[0],mz=walk.stick[1];for(const k of walk.
  if(vx!==undefined){const nx=walk.x+vx*dt,nz=walk.z+vz*dt;if(WM.at(nx,nz)){walk.x=nx;walk.z=nz;if((walk.trip+=Math.hypot(vx,vz)*dt)>6)wEl('walkHint').hidden=true}else if(WM.at(nx,walk.z)&&Math.abs(vx)>.05)walk.x=nx;else if(WM.at(walk.x,nz)&&Math.abs(vz)>.05)walk.z=nz;else walk.goal=null}
  walk.y+=(floorY(walk.x,walk.z)-walk.y)*Math.min(1,dt*8);camera.position.set(walk.x,walk.y+1.65,walk.z);camera.rotation.order='YXZ';camera.rotation.set(walk.pitch,-walk.yaw,0);
  if(wFrame++%3)return;const k=mk(),x=(walk.x+W*S/2)/S*k,y=((walk.z+H*S/2)/S-MB[1])*k;wctx.drawImage(mapBase,0,0);wctx.save();wctx.translate(x,y);wctx.rotate(walk.yaw);wctx.fillStyle='#c8372d55';wctx.beginPath();wctx.moveTo(0,0);wctx.arc(0,0,wmap.width*.13,-2.1,-1.04);wctx.fill();wctx.fillStyle='#c8372d';wctx.strokeStyle='#fff';wctx.lineWidth=3;wctx.beginPath();wctx.arc(0,0,8,0,7);wctx.fill();wctx.stroke();wctx.restore();
- let best=null,bd=17;for(const f of FAC){const [a,b]=toW(f.p),d=Math.hypot(a-walk.x,b-walk.z);if(d<bd){bd=d;best=f.name}}
+ let best=null,bd=17;for(const f of FAC){if(f.quiet)continue;const [a,b]=toW(f.p),d=Math.hypot(a-walk.x,b-walk.z);if(d<bd){bd=d;best=f.t}}
  if(!best){let q=22;for(const c of cores){const d=Math.hypot(c.mx-walk.x,c.mz-walk.z);if(d<q){q=d;best='Block '+c.b}}}
  best=best||'';if(best!==wPlace){wPlace=best;wEl('wplace').textContent=best;wEl('wplace').hidden=!best}}
 

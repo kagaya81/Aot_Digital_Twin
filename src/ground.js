@@ -8,7 +8,7 @@
     sofa=(x,z,f,L,col)=>{const o=f;box(x,.12,z,L,.3,.82,col);box(x,.42,z-o*.32,L,.36,.18,col);for(const i of[-1,1])box(x+i*(L/2-.08),.42,z,.16,.18,.82,col);for(const i of[-1,1])box(x+i*L*.24,.42,z+o*.04,L*.4,.1,.6,CRM);stop(x,z,L,.85)},
     seat=(x,z,col)=>{box(x,.1,z,.5,.36,.5,col);box(x,.46,z+(z>0?.2:-.2),.5,.4,.1,col)},table=(x,z,L,b,h=.72)=>{box(x,.1+h-.05,z,L,.05,b,OAK);for(const i of[-1,1])box(x+i*(L/2-.2),.1,z,.08,h-.05,b*.7,CHR)},
     rug=(x,z,L,b,col)=>box(x,/wait|lobby/.test(t)?.07:.1,z,L,.015,b,col),pend=(x,z,y)=>{const [X,Z]=at(x,z),o=new THREE.Mesh(new THREE.SphereGeometry(.22,16,10),lampMat);o.position.set(X,y,Z);g.add(o);box(x,y+.2,z,.02,TOP2-y-.2,.02,CHR)};
-   label(r.n,r.p,7.6);
+   
    const room=/meet|multi|read|game|office|lounge/.test(t);
    if(room||t==='solid'){stop(0,0,w,d);box(0,.07,0,w-.1,.03,d-.1,t==='solid'?STN:OAK);put(wh,0,3.05,0,w,TOP2-3,d);
     if(t==='solid'){put(wh,0,.05,0,w,3.02,d);for(const i of[-1,1]){box(i*w*.22,.07,D0+.02,.95,2.1,.05,WAL);box(i*w*.22+.33,1,D0+.06,.04,.3,.04,BRS);box(i*w*.36,2.45,D0+.012,1.2,.35,.03,CHR)}}

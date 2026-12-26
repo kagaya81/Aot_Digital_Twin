@@ -329,8 +329,8 @@ function placeTags(){const w=view.clientWidth,h=view.clientHeight,live=[];
  for(const o of tags){let on=o.sp.visible&&!!o.sp.parent;if(on){tagV.copy(o.sp.position);const d=tagV.distanceTo(camera.position);tagV.project(camera);on=tagV.z>=-1&&tagV.z<=1&&Math.abs(tagV.x)<1.1&&Math.abs(tagV.y)<1.1&&d<2200&&tagV.w!==0;if(on){tagV.copy(o.sp.position).applyMatrix4(camera.matrixWorldInverse);on=tagV.z<0}if(on){tagV.copy(o.sp.position).project(camera);o.x=(tagV.x*.5+.5)*w;o.y=(.5-tagV.y*.5)*h;o.d=d;live.push(o)}}if(!on&&!o.el.hidden)o.el.hidden=true}
  // is a building in the way? one check per frame
  const solid=live.filter(o=>o.style==='block'||o.style==='near');if(solid.length){const o=solid[tagN++%solid.length];tagRay.ray.origin.copy(camera.position);tagRay.ray.direction.copy(o.sp.position).sub(camera.position).normalize();tagRay.far=o.d-1;o.hid=tagRay.intersectObjects(stacks,true).length>0}
- const rank={pin:0,place:1,block:2,near:3},put=[];live.sort((a,b)=>rank[a.style]-rank[b.style]||a.d-b.d);
- for(const o of live){if(!o.w)o.w=o.el.textContent.length*7.6+18;const clash=(o.style==='block'||o.style==='near')&&(o.hid||put.some(p=>Math.abs(p.x-o.x)<(p.w+o.w)/2-4&&Math.abs(p.y-o.y)<22));o.el.hidden=clash;if(!clash){put.push(o);o.el.style.transform=`translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`}}}
+ const rank={pin:0,place:1,block:2,near:3},put=[];live.sort((a,b)=>rank[a.style]-rank[b.style]||!!b.sp.first-!!a.sp.first||a.d-b.d);
+ for(const o of live){if(!o.w)o.w=o.el.textContent.length*7.6+18;const clash=o.style!=='pin'&&(o.style!=='place'&&o.hid||put.some(p=>Math.abs(p.x-o.x)<(p.w+o.w)/2-4&&Math.abs(p.y-o.y)<22));o.el.hidden=clash;if(!clash){put.push(o);o.el.style.transform=`translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`}}}
 
 // ---- stacks ----
 const stacks=[], labels=[];

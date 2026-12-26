@@ -25,7 +25,7 @@
   {const c=W2([777,433]);const ped=add(new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.3,1.1,32),mPlanter));ped.position.set(c.x,.15,c.z);
    screen(ringPath(c,3.7,3.7,PHONE?20:32),.7,11,k=>.15+1.25*Math.sin(Math.PI*Math.min(1,k*.75+.12)),{ribs:4,closed:true,keep:(y,t)=>y<3.9||y>7.9||(t>.55&&t<.8)});
    COURT.push([c.x,c.z,2.7,10.4])}
-  label('Clubhouse · Gym & Function Rooms',[668,445],14)}
+  }
 
  // Lazy pods and the treehouse pod: tapering slatted baskets with a wide opening, one flaring the other way
  function basket(p,r,h,y0,face,flare){const c=W2(p);const dk=add(new THREE.Mesh(new THREE.CylinderGeometry(r+.1,r+.1,.3,32),mTimber));dk.position.set(c.x,y0+.15,c.z);
@@ -33,16 +33,16 @@
   screen(ringPath(c,r,r,PHONE?18:28),y0+.3,y0+h,out,{ribs:PHONE?2:3,closed:true,gap:PHONE?.5:.32,keep:(y,t)=>{let d=Math.abs(t*Math.PI*2-face);d=Math.min(d,Math.PI*2-d);return d>.5||y>y0+h*.62}});
   const rt=r+out(1),cap=add(new THREE.Mesh(new THREE.TorusGeometry(rt,.16,6,36),slatMat));cap.rotation.x=Math.PI/2;cap.position.set(c.x,y0+h,c.z);
   const seat=add(new THREE.Mesh(new THREE.CylinderGeometry(r*.42,r*.42,.45,24),mWhite));seat.position.set(c.x,y0+.52,c.z);const lp=new THREE.Mesh(new THREE.SphereGeometry(.2,10,6),lampMat);lp.position.set(c.x,y0+h-.7,c.z);g.add(lp)}
- basket([915,361],4,5.4,.35,2.4,true);basket([924,463],4,5.4,.35,3.6,false);label('Lazy Pods',[920,412],9);
+ basket([915,361],4,5.4,.35,2.4,true);basket([924,463],4,5.4,.35,3.6,false);
  {const c=W2([1031,450]);const w=add(new THREE.Mesh(new THREE.CylinderGeometry(5.6,5.6,2.3,40),M(0x55713c,{map:grassTex2,roughness:1})));w.position.set(c.x,1.15,c.z)}
- basket([1031,450],4.2,5.2,2.3,3.3,false);label('Treehouse Pod',[1031,450],11);
+ basket([1031,450],4.2,5.2,2.3,3.3,false);
 
  // Cocoon cabanas: woven teardrops with a round doorway
  {const wv=canvasTex(x=>{x.fillStyle='#6f4c2c';x.fillRect(0,0,256,256);for(let j=0;j<16;j++)for(let i=0;i<16;i++){const o=(i+j)%2;x.fillStyle=['#b98d58','#a67a48','#c79d68'][(i*7+j*3)%3];x.fillRect(i*16+(o?0:2),j*16+3,o?17:12,10)}},256,256);wv.repeat.set(3,3);const wm=new THREE.MeshStandardMaterial({map:wv,roughness:.75,side:THREE.DoubleSide}),v2=(r,y)=>new THREE.Vector2(r,y);
   const up=[v2(1.5,1.75),v2(1.25,2.3),v2(.85,3),v2(.5,3.7),v2(.26,4.3)],mid=[v2(1.62,.7),v2(1.66,1.1),v2(1.5,1.75)],lo=[v2(.95,.12),v2(1.45,.4),v2(1.62,.7)];
-  for(const [p,f] of [[[1056,567],.6],[[1103,596],2.4],[[1108,639],3.6]]){const c=W2(p),o=new THREE.Group();o.position.copy(c);o.rotation.y=f;for(const [l,a,b] of [[up,0,6.2832],[mid,.62,5.04],[lo,0,6.2832]])o.add(add(new THREE.Mesh(new THREE.LatheGeometry(l,28,a,b),wm)));
+  for(const [p,f] of [[[1056,578],.6],[[1118,599],2.4],[[1124,638],3.6]]){const c=W2(p),o=new THREE.Group();o.position.copy(c);o.rotation.y=f;for(const [l,a,b] of [[up,0,6.2832],[mid,.62,5.04],[lo,0,6.2832]])o.add(add(new THREE.Mesh(new THREE.LatheGeometry(l,28,a,b),wm)));
    const s=add(new THREE.Mesh(new THREE.CylinderGeometry(1.42,1.2,.4,24),mWhite));s.position.y=.62;o.add(s);const lp=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),lampMat);lp.position.y=2.1;o.add(lp);g.add(o)}
-  label('Cocoon Cabanas',[1090,600],7)}
+  }
 
  // flat green roofs on slim columns with timber batten screens: outlines from the site plan
  function canopy(pl,H,{posts=[],batten=[]}={}){const s=shapeOf(pl);add(new THREE.Mesh(extrude(s,.32,H),[mRoofG,mWall]));const u=new THREE.Mesh(extrude(s,.04,H-.05),mWhite);u.castShadow=false;g.add(u);
@@ -50,14 +50,14 @@
   for(const [a,b] of batten){const A=toW(a),B=toW(b),L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.round(L/.28);for(let i=0;i<=n;i++){const x=A[0]+(B[0]-A[0])*i/n,z=A[1]+(B[1]-A[1])*i/n;bar(rib,V3(x,.1,z),V3(x,H,z),.09,.14)}}
   const c=pl.reduce((a,p)=>[a[0]+p[0]/pl.length,a[1]+p[1]/pl.length],[0,0]),[x,z]=toW(c);const l=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.05,16),lampMat);l.position.set(x,H-.08,z);g.add(l);
   const t=add(new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.08,20),mTimber));t.position.set(x,.75,z);const tl=add(new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.75,8),mDark));tl.position.set(x,.37,z)}
- canopy([[703,243],[748,289],[728,308],[683,262]],3.4,{posts:[[704,250],[742,289],[728,302],[690,262],[716,284]],batten:[[[704,249],[690,262]]]});label('Party Pavilions',[705,275],8);
+ canopy([[703,243],[748,289],[728,308],[683,262]],3.4,{posts:[[704,250],[742,289],[728,302],[690,262],[716,284]],batten:[[[704,249],[690,262]]]});
 
  // Water stream pavilions: long roofs on paired bronze columns either side of the courtyard
  function longPav(p,w,d,h,deg){const c=W2(p),o=new THREE.Group();o.position.copy(c);o.rotation.y=yawOf(deg);const bx=(x,y,z,a,b,e,m)=>{const q=add(new THREE.Mesh(new THREE.BoxGeometry(a,b,e),m));q.position.set(x,y,z);o.add(q);return q};
   bx(0,.13,0,w,.26,d,mTimber);bx(0,h+.17,0,w+1,.34,d+1,mWall);bx(0,h+.36,0,w+.5,.06,d+.5,mRoofG);bx(0,h-.03,0,w+.6,.06,d+.6,mWhite).castShadow=false;
   for(let z=-d/2+.5;z<=d/2-.4;z+=2.75)for(const s of[-1,1])for(const k of[-.22,.22])bx(s*(w/2-.35),h/2,z+k,.34,h,.2,timberMat);
   for(let z=-d/2+2;z<d/2;z+=3.6){const l=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.05,12),lampMat);l.position.set(0,h-.08,z);o.add(l);for(const s of[-1,1]){bx(s*1,.6,z,.75,.5,.75,mWhite)}bx(0,.55,z,.5,.5,.5,mDark)}g.add(o)}
- longPav([535,941],5.6,11.6,3.3,-18);longPav([650,900],5.6,11.6,3.3,-18);label('Water Stream Pavilions',[592,920],8);label('Water Courtyard',[594,919],4);
+ longPav([535,941],5.6,11.6,3.3,-18);longPav([650,900],5.6,11.6,3.3,-18);
  {const c=W2([594,919]);for(const [w,y] of [[14.4,.2],[13,.3],[11.6,.4]]){const e=add(new THREE.Mesh(new THREE.BoxGeometry(w,.1,w),y===.4?mRoofG:M(0x4c5357,{roughness:.25,metalness:.3})));e.position.set(c.x,y,c.z);e.rotation.y=yawOf(-18)}
   for(const [x,z,h] of [[-3.6,-3.2,12],[3.7,-3.3,12.8],[0,.2,13.4],[-3.5,3.6,12.4],[3.8,3.4,13]])COURT.push([c.x+x,c.z+z,2.9,h])}
 
@@ -67,7 +67,7 @@
   screen(path,.45,H+.1,k=>.1+.55*Math.sin(Math.PI*k),{ribs:4,closed:true,gap:PHONE?.4:.26,keep:(y,t)=>{let d=Math.abs(t*Math.PI*2-face);d=Math.min(d,Math.PI*2-d);return d>1.35}});
   const t=add(new THREE.Mesh(new THREE.BoxGeometry(2.4,.08,1.1),mTimber));t.position.set(c.x,1.15,c.z);for(const s of[-.8,0,.8])for(const e of[-1,1]){const q=add(new THREE.Mesh(new THREE.BoxGeometry(.55,.75,.55),mWhite));q.position.set(c.x+s,.78,c.z+e)}
   const l=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.05,16),lampMat);l.position.set(c.x,H-.09,c.z);g.add(l)}
- villa([258,481],5,4.1,.25,1.6);label('Forest Villa Dining',[258,481],9);villa([355,474],4.7,4,-.25,1.6);label('Forest Gourmet Dining',[357,474],9);
+ villa([258,481],5,4.1,.25,1.6);villa([355,474],4.7,4,-.25,1.6);
 
  // one continuous paved floor under the raised lobby blocks
  {const t=roofTex.clone();t.repeat.set(1/5,1/5);t.needsUpdate=true;const q=new THREE.Mesh(extrude(shapeOf(PAVED),.03,.04),M(0xb9b5ad,{map:t,roughness:.55}));q.receiveShadow=true;g.add(q)}
@@ -88,6 +88,6 @@
   for(const [x,z,h] of [[-2.6,.8,3.4],[.2,-.6,4.2],[3,-2.2,3.6]]){for(const a of[-.95,.95])for(const b of[-.95,.95])post(x+a,z+b,h);bx(x,1.55,z,2,.14,2,mTimber);for(const [a,b,w,d] of [[0,.95,1.8,.08],[0,-.95,1.8,.08],[.95,0,.08,1.8]])bx(x+a,2.15,z+b,w,.85,d,pan);bx(x,h,z,2.3,.12,2.3,timberMat)}
   bx(-1.2,1.55,.1,1.4,.1,1,mTimber);bx(1.6,1.55,-1.4,1.4,.1,1,mTimber);
   const sm=new THREE.MeshStandardMaterial({color:0x1f7a46,roughness:.35}),cv=new THREE.CatmullRomCurve3([V3(v.x-2.9,1.7,v.z+1.8),V3(v.x-3.1,1.4,v.z+2.6),V3(v.x-3.6,.7,v.z+4),V3(v.x-3.9,.28,v.z+5.1)]),ps=cv.getPoints(10);const sl=[];for(let i=1;i<ps.length;i++)bar(sl,ps[i-1],ps[i],.1,1);SLIDE.push([sl,sm]);
-  label('Adventure Playground',[168,464],9)}
+  }
 /*GROUND*/
  {const many=(L,mat)=>{if(!L.length)return;const im=new THREE.InstancedMesh(unitBox,mat,L.length);L.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;scene.add(im)};many(slat,slatMat);many(rib,timberRib);many(cream,mWhite);for(const [l,m] of SLIDE)many(l,m)}

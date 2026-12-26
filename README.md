@@ -23,6 +23,7 @@ This writes `index.src.html` and `index.html` in the top folder. It needs only P
 | `src/m1.js` | Renderer, sky, ground, water, trees, blocks |
 | `src/fac2.js` | Clubhouse, pods, playground |
 | `src/pav.js` | Waterside pavilions, walkway, walls and genset cage (`pav.json`, traced by `tools/fp/pav.py`) |
+| `src/facs.js` | Names and places of all facilities (`facs.json`, read off the site plan by `tools/fp/facs.py`) |
 | `src/far.js` | Condos, houses and roads across the TPE |
 | `src/walk.js` | Walk mode |
 | `src/indoor.js` | Walk-in homes for all nine unit types, plain and mirrored, with sunlight indoors |

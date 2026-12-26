@@ -396,9 +396,9 @@ const planColour=s=>{for(const k in PLANC)if(PLANC[k].split(' ').includes(s))ret
 const VIEWS=[
  ['Aerial',[-340,1770,132],[760,800,20]],
  ['Main entrance',[615,1600,12],[612,1150,12]],
- ['Drop-off',[700,1300,2.5],[615,1160,6]],
+ ['Main drop off',[700,1300,2.5],[615,1160,6]],
  ['50 m lap pool',[180,1100,2.4],[560,930,9]],
- ['Water garden',[690,890,1.8],[1000,760,10]],
+ ['Water Oasis',[690,890,1.8],[1000,760,10]],
  ['Clubhouse',[840,560,9],[715,440,6]],
  ['Lazy pods',[1000,330,15],[880,440,2]],
  ['Water courtyard',[566,985,3],[600,900,6]],
@@ -406,7 +406,7 @@ const VIEWS=[
  ['Cabana park',[668,838,2],[628,805,1.6]],
  ['Reading room',[484,993,2],[502,1034,2]],
  ['Forest dining',[305,382,21],[306,478,1.5]],
- ['Playground',[140,545,9],[168,464,1.5]],
+ ['Adventure playground',[140,545,9],[168,464,1.5]],
  ['Waterside pavilions',[1366,806,11],[1284,828,.5]],
  ['Tennis court',[905,120,26],[790,250,0]],
  ['From the TPE',[1490,40,24],[1050,560,10]],
@@ -743,8 +743,8 @@ function placeTags(){const w=view.clientWidth,h=view.clientHeight,live=[];
  for(const o of tags){let on=o.sp.visible&&!!o.sp.parent;if(on){tagV.copy(o.sp.position);const d=tagV.distanceTo(camera.position);tagV.project(camera);on=tagV.z>=-1&&tagV.z<=1&&Math.abs(tagV.x)<1.1&&Math.abs(tagV.y)<1.1&&d<2200&&tagV.w!==0;if(on){tagV.copy(o.sp.position).applyMatrix4(camera.matrixWorldInverse);on=tagV.z<0}if(on){tagV.copy(o.sp.position).project(camera);o.x=(tagV.x*.5+.5)*w;o.y=(.5-tagV.y*.5)*h;o.d=d;live.push(o)}}if(!on&&!o.el.hidden)o.el.hidden=true}
  // is a building in the way? one check per frame
  const solid=live.filter(o=>o.style==='block'||o.style==='near');if(solid.length){const o=solid[tagN++%solid.length];tagRay.ray.origin.copy(camera.position);tagRay.ray.direction.copy(o.sp.position).sub(camera.position).normalize();tagRay.far=o.d-1;o.hid=tagRay.intersectObjects(stacks,true).length>0}
- const rank={pin:0,place:1,block:2,near:3},put=[];live.sort((a,b)=>rank[a.style]-rank[b.style]||a.d-b.d);
- for(const o of live){if(!o.w)o.w=o.el.textContent.length*7.6+18;const clash=(o.style==='block'||o.style==='near')&&(o.hid||put.some(p=>Math.abs(p.x-o.x)<(p.w+o.w)/2-4&&Math.abs(p.y-o.y)<22));o.el.hidden=clash;if(!clash){put.push(o);o.el.style.transform=`translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`}}}
+ const rank={pin:0,place:1,block:2,near:3},put=[];live.sort((a,b)=>rank[a.style]-rank[b.style]||!!b.sp.first-!!a.sp.first||a.d-b.d);
+ for(const o of live){if(!o.w)o.w=o.el.textContent.length*7.6+18;const clash=o.style!=='pin'&&(o.style!=='place'&&o.hid||put.some(p=>Math.abs(p.x-o.x)<(p.w+o.w)/2-4&&Math.abs(p.y-o.y)<22));o.el.hidden=clash;if(!clash){put.push(o);o.el.style.transform=`translate(${o.x.toFixed(1)}px,${o.y.toFixed(1)}px) translate(-50%,-100%)`}}}
 
 // ---- stacks ----
 const stacks=[], labels=[];
@@ -895,7 +895,7 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   const fm=new THREE.MeshStandardMaterial({color:0x26302b,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
   for(const [x,z,w,r] of [[0,9.15,36.6,0],[0,-9.15,36.6,0],[18.3,0,18.3,1],[-18.3,0,18.3,1]]){const f=new THREE.Mesh(new THREE.PlaneGeometry(w,3.6),fm);f.position.set(x,1.8,z);if(r)f.rotation.y=Math.PI/2;o.add(f)}
   for(let i=-6;i<=6;i++)for(const z of[-9.15,9.15]){const pp=add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,3.6,5),mDark));pp.position.set(i*3.05,1.8,z);o.add(pp)}
-  label('Tennis Court',[793,243],8)}
+  }
 
  // ---- slatted timber-look screens: rings or ribbons of thin bars on curved ribs ----
  const slat=[],rib=[],cream=[],cush=[];const V3=(x,y,z)=>new THREE.Vector3(x,y,z),q3=PHONE?.42:.26;
@@ -924,7 +924,7 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   {const c=W2([777,433]);const ped=add(new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.3,1.1,32),mPlanter));ped.position.set(c.x,.15,c.z);
    screen(ringPath(c,3.7,3.7,PHONE?20:32),.7,11,k=>.15+1.25*Math.sin(Math.PI*Math.min(1,k*.75+.12)),{ribs:4,closed:true,keep:(y,t)=>y<3.9||y>7.9||(t>.55&&t<.8)});
    COURT.push([c.x,c.z,2.7,10.4])}
-  label('Clubhouse · Gym & Function Rooms',[668,445],14)}
+  }
 
  // Lazy pods and the treehouse pod: tapering slatted baskets with a wide opening, one flaring the other way
  function basket(p,r,h,y0,face,flare){const c=W2(p);const dk=add(new THREE.Mesh(new THREE.CylinderGeometry(r+.1,r+.1,.3,32),mTimber));dk.position.set(c.x,y0+.15,c.z);
@@ -932,16 +932,16 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   screen(ringPath(c,r,r,PHONE?18:28),y0+.3,y0+h,out,{ribs:PHONE?2:3,closed:true,gap:PHONE?.5:.32,keep:(y,t)=>{let d=Math.abs(t*Math.PI*2-face);d=Math.min(d,Math.PI*2-d);return d>.5||y>y0+h*.62}});
   const rt=r+out(1),cap=add(new THREE.Mesh(new THREE.TorusGeometry(rt,.16,6,36),slatMat));cap.rotation.x=Math.PI/2;cap.position.set(c.x,y0+h,c.z);
   const seat=add(new THREE.Mesh(new THREE.CylinderGeometry(r*.42,r*.42,.45,24),mWhite));seat.position.set(c.x,y0+.52,c.z);const lp=new THREE.Mesh(new THREE.SphereGeometry(.2,10,6),lampMat);lp.position.set(c.x,y0+h-.7,c.z);g.add(lp)}
- basket([915,361],4,5.4,.35,2.4,true);basket([924,463],4,5.4,.35,3.6,false);label('Lazy Pods',[920,412],9);
+ basket([915,361],4,5.4,.35,2.4,true);basket([924,463],4,5.4,.35,3.6,false);
  {const c=W2([1031,450]);const w=add(new THREE.Mesh(new THREE.CylinderGeometry(5.6,5.6,2.3,40),M(0x55713c,{map:grassTex2,roughness:1})));w.position.set(c.x,1.15,c.z)}
- basket([1031,450],4.2,5.2,2.3,3.3,false);label('Treehouse Pod',[1031,450],11);
+ basket([1031,450],4.2,5.2,2.3,3.3,false);
 
  // Cocoon cabanas: woven teardrops with a round doorway
  {const wv=canvasTex(x=>{x.fillStyle='#6f4c2c';x.fillRect(0,0,256,256);for(let j=0;j<16;j++)for(let i=0;i<16;i++){const o=(i+j)%2;x.fillStyle=['#b98d58','#a67a48','#c79d68'][(i*7+j*3)%3];x.fillRect(i*16+(o?0:2),j*16+3,o?17:12,10)}},256,256);wv.repeat.set(3,3);const wm=new THREE.MeshStandardMaterial({map:wv,roughness:.75,side:THREE.DoubleSide}),v2=(r,y)=>new THREE.Vector2(r,y);
   const up=[v2(1.5,1.75),v2(1.25,2.3),v2(.85,3),v2(.5,3.7),v2(.26,4.3)],mid=[v2(1.62,.7),v2(1.66,1.1),v2(1.5,1.75)],lo=[v2(.95,.12),v2(1.45,.4),v2(1.62,.7)];
-  for(const [p,f] of [[[1056,567],.6],[[1103,596],2.4],[[1108,639],3.6]]){const c=W2(p),o=new THREE.Group();o.position.copy(c);o.rotation.y=f;for(const [l,a,b] of [[up,0,6.2832],[mid,.62,5.04],[lo,0,6.2832]])o.add(add(new THREE.Mesh(new THREE.LatheGeometry(l,28,a,b),wm)));
+  for(const [p,f] of [[[1056,578],.6],[[1118,599],2.4],[[1124,638],3.6]]){const c=W2(p),o=new THREE.Group();o.position.copy(c);o.rotation.y=f;for(const [l,a,b] of [[up,0,6.2832],[mid,.62,5.04],[lo,0,6.2832]])o.add(add(new THREE.Mesh(new THREE.LatheGeometry(l,28,a,b),wm)));
    const s=add(new THREE.Mesh(new THREE.CylinderGeometry(1.42,1.2,.4,24),mWhite));s.position.y=.62;o.add(s);const lp=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),lampMat);lp.position.y=2.1;o.add(lp);g.add(o)}
-  label('Cocoon Cabanas',[1090,600],7)}
+  }
 
  // flat green roofs on slim columns with timber batten screens: outlines from the site plan
  function canopy(pl,H,{posts=[],batten=[]}={}){const s=shapeOf(pl);add(new THREE.Mesh(extrude(s,.32,H),[mRoofG,mWall]));const u=new THREE.Mesh(extrude(s,.04,H-.05),mWhite);u.castShadow=false;g.add(u);
@@ -949,14 +949,14 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   for(const [a,b] of batten){const A=toW(a),B=toW(b),L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.round(L/.28);for(let i=0;i<=n;i++){const x=A[0]+(B[0]-A[0])*i/n,z=A[1]+(B[1]-A[1])*i/n;bar(rib,V3(x,.1,z),V3(x,H,z),.09,.14)}}
   const c=pl.reduce((a,p)=>[a[0]+p[0]/pl.length,a[1]+p[1]/pl.length],[0,0]),[x,z]=toW(c);const l=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.05,16),lampMat);l.position.set(x,H-.08,z);g.add(l);
   const t=add(new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.08,20),mTimber));t.position.set(x,.75,z);const tl=add(new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.75,8),mDark));tl.position.set(x,.37,z)}
- canopy([[703,243],[748,289],[728,308],[683,262]],3.4,{posts:[[704,250],[742,289],[728,302],[690,262],[716,284]],batten:[[[704,249],[690,262]]]});label('Party Pavilions',[705,275],8);
+ canopy([[703,243],[748,289],[728,308],[683,262]],3.4,{posts:[[704,250],[742,289],[728,302],[690,262],[716,284]],batten:[[[704,249],[690,262]]]});
 
  // Water stream pavilions: long roofs on paired bronze columns either side of the courtyard
  function longPav(p,w,d,h,deg){const c=W2(p),o=new THREE.Group();o.position.copy(c);o.rotation.y=yawOf(deg);const bx=(x,y,z,a,b,e,m)=>{const q=add(new THREE.Mesh(new THREE.BoxGeometry(a,b,e),m));q.position.set(x,y,z);o.add(q);return q};
   bx(0,.13,0,w,.26,d,mTimber);bx(0,h+.17,0,w+1,.34,d+1,mWall);bx(0,h+.36,0,w+.5,.06,d+.5,mRoofG);bx(0,h-.03,0,w+.6,.06,d+.6,mWhite).castShadow=false;
   for(let z=-d/2+.5;z<=d/2-.4;z+=2.75)for(const s of[-1,1])for(const k of[-.22,.22])bx(s*(w/2-.35),h/2,z+k,.34,h,.2,timberMat);
   for(let z=-d/2+2;z<d/2;z+=3.6){const l=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.05,12),lampMat);l.position.set(0,h-.08,z);o.add(l);for(const s of[-1,1]){bx(s*1,.6,z,.75,.5,.75,mWhite)}bx(0,.55,z,.5,.5,.5,mDark)}g.add(o)}
- longPav([535,941],5.6,11.6,3.3,-18);longPav([650,900],5.6,11.6,3.3,-18);label('Water Stream Pavilions',[592,920],8);label('Water Courtyard',[594,919],4);
+ longPav([535,941],5.6,11.6,3.3,-18);longPav([650,900],5.6,11.6,3.3,-18);
  {const c=W2([594,919]);for(const [w,y] of [[14.4,.2],[13,.3],[11.6,.4]]){const e=add(new THREE.Mesh(new THREE.BoxGeometry(w,.1,w),y===.4?mRoofG:M(0x4c5357,{roughness:.25,metalness:.3})));e.position.set(c.x,y,c.z);e.rotation.y=yawOf(-18)}
   for(const [x,z,h] of [[-3.6,-3.2,12],[3.7,-3.3,12.8],[0,.2,13.4],[-3.5,3.6,12.4],[3.8,3.4,13]])COURT.push([c.x+x,c.z+z,2.9,h])}
 
@@ -966,7 +966,7 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   screen(path,.45,H+.1,k=>.1+.55*Math.sin(Math.PI*k),{ribs:4,closed:true,gap:PHONE?.4:.26,keep:(y,t)=>{let d=Math.abs(t*Math.PI*2-face);d=Math.min(d,Math.PI*2-d);return d>1.35}});
   const t=add(new THREE.Mesh(new THREE.BoxGeometry(2.4,.08,1.1),mTimber));t.position.set(c.x,1.15,c.z);for(const s of[-.8,0,.8])for(const e of[-1,1]){const q=add(new THREE.Mesh(new THREE.BoxGeometry(.55,.75,.55),mWhite));q.position.set(c.x+s,.78,c.z+e)}
   const l=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.05,16),lampMat);l.position.set(c.x,H-.09,c.z);g.add(l)}
- villa([258,481],5,4.1,.25,1.6);label('Forest Villa Dining',[258,481],9);villa([355,474],4.7,4,-.25,1.6);label('Forest Gourmet Dining',[357,474],9);
+ villa([258,481],5,4.1,.25,1.6);villa([355,474],4.7,4,-.25,1.6);
 
  // one continuous paved floor under the raised lobby blocks
  {const t=roofTex.clone();t.repeat.set(1/5,1/5);t.needsUpdate=true;const q=new THREE.Mesh(extrude(shapeOf(PAVED),.03,.04),M(0xb9b5ad,{map:t,roughness:.55}));q.receiveShadow=true;g.add(q)}
@@ -1001,7 +1001,7 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
    // the climbing face: pale panels with coloured holds
    const k=Math.round(f.L/1.55);for(let i=0;i<k;i++)f.put(-f.L/2+f.L*(i+.5)/k,.12,.03,f.L/k-.04,WH-.3,.06,i%3===1?0x8d9a86:0xb9b3a2);
    const was=[];for(let i=0;i<n;i++){let x,y,t=0;do{x=(r()-.5)*(f.L-.6);y=.4+r()*(WH-.75)}while(t++<30&&was.some(q=>Math.hypot(q[0]-x,q[1]-y)<.24));was.push([x,y]);const [X,Z]=f.at(x,.075),s=.035+r()*.04;h.setMatrixAt(i,mt.compose(V3(X,y,Z),q0.setFromAxisAngle(_Yf,r()*6),V3(s*1.5,s,s)));h.setColorAt(i,co.setHex(HC[r()*5|0]))}h.castShadow=true;g.add(h)}
-  label('Rock Climbing Wall',[1290,748],6);
+  
   // walkway roof: a thin dark ribbon on slim posts along the water
   const RH=3.02;add(new THREE.Mesh(extrude(shapeOf(P.band),.26,RH),[mCap,mWall]));{const u=flat(P.band,.03,RH-.03,mWhite);u.castShadow=false}
   {const o=P.out;let run=0,nx=.4;for(let i=0;i<o.length-1;i++){const a=toW(o[i]),b=toW(o[i+1]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);while(nx<=run+L){const f=frame(o[i],o[i+1]),x=nx-run-L/2;f.put(x,.09,-.28,.1,RH-.09,.1,DK);if(Math.round(nx/3.1)%2===0)f.lamp(x+.4,RH-.045,-.95,.3,.3);nx+=3.1}run+=L}}
@@ -1016,14 +1016,14 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   {const b=P.bbq,l=b.find(p=>Math.abs(p[1]-746)<.1),s=[1216.6,747.8];pavilion(b,[[b[0],b[1],'grill'],[s,l,'']],3.32,[[[1236,707],1.62],[[1234,727],1.55]])}
   {const a=P.alf;pavilion(a,[[[1225.3,781.3],a[0],''],[a.find(p=>Math.abs(p[0]-1288)<.1),[1273,820.6],'sink']],3.32,[[[1256,790],.62]])}
   {const d=P.din;pavilion(d,[[d[0],d[1],'sink'],[[1286.4,933.6],d.find(p=>Math.abs(p[1]-947)<.1),'']],3.32,[[[1314,908],-1.05],[[1305,926],-1.05]])}
-  label('Family BBQ Pavilion',[1236,712],6);label('Alfresco Pavilion',[1257,790],6);label('Waterfront Dining Pavilion',[1311,914],6);
+  
   // genset: an open cage of dark slats around the machine
   {const [a,b,c,d]=P.gen,f=frame(a,b,mid(P.gen)),D=Math.hypot(...[0,1].map(i=>(c[i]-b[i])*S)),L=f.L,H=2.5,B=0x3d4144,r=rnd(12);f.put(0,.02,-D/2,L,.1,D,0x5c5652);
    for(const y of[.1,H-.12])for(const z of[0,-D])f.put(0,y,z,L,.12,.12,B);for(const y of[.1,H-.12])for(const x of[-1,1])f.put(x*L/2,y,-D/2,.12,.12,D,B);for(const x of[-1,1])for(const z of[0,-D])f.put(x*L/2,.05,z,.16,H-.05,.16,B);
    const n=Math.round(L/.21);for(let i=1;i<n;i++){const x=-L/2+L*i/n;for(const z of[0,-D])f.put(x+(r()-.5)*.05,.2,z,.05,H-.3,.1,B);if(i%2||r()<.55)f.put(x,H-.1,-D/2,.05,.1,D,B)}
    const k=Math.round(D/.21);for(let i=1;i<k;i++)for(const x of[-1,1])f.put(x*L/2,.2,-D*i/k,.1,H-.3,.05,B);
-   f.put(-.5,.12,-D/2,4.2,1.45,1.25,0x59605c);f.put(-.5,1.57,-D/2,3.6,.12,1,0x474c4a);f.put(2.4,.12,-D/2,.9,1.2,.8,0x7a807d);f.stop(0,-D/2,L+.2,D+.2);label('Genset',mid(P.gen),5)}
-  label('Ventilation Shaft',mid(P.shaft[0]),4);
+   f.put(-.5,.12,-D/2,4.2,1.45,1.25,0x59605c);f.put(-.5,1.57,-D/2,3.6,.12,1,0x474c4a);f.put(2.4,.12,-D/2,.9,1.2,.8,0x7a807d);f.stop(0,-D/2,L+.2,D+.2);}
+  
   const im=new THREE.InstancedMesh(unitBox,M(0xffffff,{roughness:.7}),bx.length);bx.forEach(([m,c],i)=>{im.setMatrixAt(i,m);im.setColorAt(i,co.setHex(c))});im.castShadow=im.receiveShadow=true;g.add(im)}
  // adventure playground (64): timber towers, bridges, green slide
  {const v=W2([168,464]),post=(x,z,h)=>{const c=add(new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,h,8),timberMat));c.position.set(v.x+x,h/2,v.z+z)},bx=(x,y,z,a,b,e,m,ry=0)=>{const q=add(new THREE.Mesh(new THREE.BoxGeometry(a,b,e),m));q.position.set(v.x+x,y,v.z+z);q.rotation.y=ry;return q},pan=M(0xcdb083,{roughness:.8});
@@ -1032,7 +1032,7 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   for(const [x,z,h] of [[-2.6,.8,3.4],[.2,-.6,4.2],[3,-2.2,3.6]]){for(const a of[-.95,.95])for(const b of[-.95,.95])post(x+a,z+b,h);bx(x,1.55,z,2,.14,2,mTimber);for(const [a,b,w,d] of [[0,.95,1.8,.08],[0,-.95,1.8,.08],[.95,0,.08,1.8]])bx(x+a,2.15,z+b,w,.85,d,pan);bx(x,h,z,2.3,.12,2.3,timberMat)}
   bx(-1.2,1.55,.1,1.4,.1,1,mTimber);bx(1.6,1.55,-1.4,1.4,.1,1,mTimber);
   const sm=new THREE.MeshStandardMaterial({color:0x1f7a46,roughness:.35}),cv=new THREE.CatmullRomCurve3([V3(v.x-2.9,1.7,v.z+1.8),V3(v.x-3.1,1.4,v.z+2.6),V3(v.x-3.6,.7,v.z+4),V3(v.x-3.9,.28,v.z+5.1)]),ps=cv.getPoints(10);const sl=[];for(let i=1;i<ps.length;i++)bar(sl,ps[i-1],ps[i],.1,1);SLIDE.push([sl,sm]);
-  label('Adventure Playground',[168,464],9)}
+  }
  // ---- levels 1 and 2 of blocks 49, 51 and 59: no homes there, so the blocks stand on tall columns with the shared rooms from the site plan between them ----
  {const TOP2=2*STOREY-.55,bx=[],gl=[],wh=[],co=new THREE.Color(),q0=new THREE.Quaternion(),mt=new THREE.Matrix4(),OAK=0x9c7550,WAL=0x5d4231,CRM=0xe9e3d6,CHR=0x33373a,SAGE=0x7f8f7c,NAVY=0x3c4d5e,RUST=0xa6633f,STN=0xb7b2a8,BRS=0xa98548;
   for(const p of GND.pave){const t=roofTex.clone();t.repeat.set(1/5,1/5);t.needsUpdate=true;const q=new THREE.Mesh(extrude(shapeOf(p),.03,.04),M(0xb9b5ad,{map:t,roughness:.55}));q.receiveShadow=true;g.add(q)}
@@ -1043,7 +1043,7 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
     sofa=(x,z,f,L,col)=>{const o=f;box(x,.12,z,L,.3,.82,col);box(x,.42,z-o*.32,L,.36,.18,col);for(const i of[-1,1])box(x+i*(L/2-.08),.42,z,.16,.18,.82,col);for(const i of[-1,1])box(x+i*L*.24,.42,z+o*.04,L*.4,.1,.6,CRM);stop(x,z,L,.85)},
     seat=(x,z,col)=>{box(x,.1,z,.5,.36,.5,col);box(x,.46,z+(z>0?.2:-.2),.5,.4,.1,col)},table=(x,z,L,b,h=.72)=>{box(x,.1+h-.05,z,L,.05,b,OAK);for(const i of[-1,1])box(x+i*(L/2-.2),.1,z,.08,h-.05,b*.7,CHR)},
     rug=(x,z,L,b,col)=>box(x,/wait|lobby/.test(t)?.07:.1,z,L,.015,b,col),pend=(x,z,y)=>{const [X,Z]=at(x,z),o=new THREE.Mesh(new THREE.SphereGeometry(.22,16,10),lampMat);o.position.set(X,y,Z);g.add(o);box(x,y+.2,z,.02,TOP2-y-.2,.02,CHR)};
-   label(r.n,r.p,7.6);
+   
    const room=/meet|multi|read|game|office|lounge/.test(t);
    if(room||t==='solid'){stop(0,0,w,d);box(0,.07,0,w-.1,.03,d-.1,t==='solid'?STN:OAK);put(wh,0,3.05,0,w,TOP2-3,d);
     if(t==='solid'){put(wh,0,.05,0,w,3.02,d);for(const i of[-1,1]){box(i*w*.22,.07,D0+.02,.95,2.1,.05,WAL);box(i*w*.22+.33,1,D0+.06,.04,.3,.04,BRS);box(i*w*.36,2.45,D0+.012,1.2,.35,.03,CHR)}}
@@ -1074,7 +1074,7 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   for(const p of [[706.6, 1225.2], [687.7, 1217.2], [718.6, 1191.9], [688.3, 1190.8], [712.7, 1156.8], [680.9, 1167.2], [692.0, 1128.7], [666.7, 1149.0], [662.9, 1112.7], [648.1, 1137.4], [632.2, 1109.8], [627.9, 1133.2], [606.9, 1126.4], [587.6, 1136.8], [571.7, 1150.8], [557.5, 1168.0], [544.0, 1190.8]]){const [x,z]=toW(p);const c=add(new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,H,10),mPost));c.position.set(x,H/2,z);const dl=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,14),lampMat);dl.position.set(x+.9,H-.38,z+.9);g.add(dl);glowAt.push(x+.9,H-.7,z+.9)}
   glowPoints(glowAt,0xffcf94,6,.55);
   const [ix,iz]=toW([614,1185]);const isl=add(new THREE.Mesh(new THREE.CylinderGeometry(3,3,.35,28),M(0x6f7477)));isl.position.set(ix,.35,iz);
-  label('Main Drop-off',[626,1110],10)}
+  }
  {const dr=new THREE.Mesh(extrude(shapeOf([[528,1262],[618,1271],[628,1296],[652,1322],[486,1299],[516,1288]]),.02,.2),M(0x62615e,{roughness:.95}));dr.receiveShadow=true;g.add(dr)}
  // guardhouse: flat gantry roof over the entrance (same white roof and dark fascia as the drop-off canopy)
  {const C=[[500,1240],[637,1254],[633,1290],[498,1276]];const H=4.6;
@@ -1083,13 +1083,22 @@ const thatchTex=canvasTex(g=>{g.fillStyle='#8d7850';g.fillRect(0,0,512,128);for(
   const P=C.map(toW),lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
   for(const t of [0.04,0.36,0.64,0.96])for(const e of [lerp(P[0],P[1],t),lerp(P[3],P[2],t)]){
    const c=add(new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,H,10),mPost));c.position.set(e[0],H/2,e[1])}
-  label('Guardhouse',[566,1265],7)}
+
+  }
 
  // pools and lawns: labels only (water already modelled)
- label('50m Lap Pool',[230,1015],3);label('Forest Pool',[867,443],3);label('Family Pool',[682,582],3);
- label('Kids Pool',[688,309],3);label('Tranquil Water Garden',[1265,850],3);label('Forest Creek',[700,770],3);
- label('Yoga Lawn',[520,1240],3);label('Putting Green',[123,663],3);label('Play Lawn',[143,546],3);label('Family Lawn',[1165,650],3);
+ 
+ 
+ 
 }
+// every numbered facility on the site plan, at its marker. t: name on the label, name: name in the list, k: number, z: zone, low: camera for rooms under a block
+{const Y={23:4.5,27:9,28:11,40:11.5,41:11.5,42:11.5,43:11.5,64:6,65:9,66:9,37:5.5,38:5.5,13:5.5,14:5.5,20:5.5,21:5.5,22:5.5,1:4,D:4.2,H:49};
+ for(const [k,name,z,P] of [["1","Main Drop Off","The Grand Drop Off",[[603,1169]]],["2","Courtyard Water Feature","The Grand Drop Off",[[811,1154]]],["3","Grand Lobby","The Grand Drop Off",[[609,1080]]],["4","Reading Room","The Grand Drop Off",[[496,1032]]],["5","Meeting Room","The Grand Drop Off",[[715,957]]],["6","Multi Purpose Room","The Grand Drop Off",[[762,1041]]],["7","Fern Garden","The Grand Drop Off",[[814,1015]]],["8","Game Room 1","The Grand Drop Off",[[509,1063]]],["9","Game Room 2","The Grand Drop Off",[[516,1090]]],["10","Waiting Lounge","The Grand Drop Off",[[588,1015],[640,998]]],["11","Water Courtyard","The Grand Drop Off",[[609,960]]],["12","Forest Grove","The Grand Drop Off",[[595,918]]],["13","Water Stream Pavilion 1","The Grand Drop Off",[[534,940]]],["14","Water Stream Pavilion 2","The Grand Drop Off",[[648,900]]],["15","Forest Pool","Forest Valley",[[962,1089]]],["16","Bubble Pool","Forest Valley",[[1040,1017]]],["17","Calm Pool","Forest Valley",[[1104,966]]],["18","Pool Deck","Forest Valley",[[914,1070],[1125,932]]],["19","Tranquil Water Garden","Forest Valley",[[1241,879]]],["20","Waterfront Dining Pavilion","Forest Valley",[[1306,916]]],["21","Alfresco Pavilion","Forest Valley",[[1257,789]]],["22","Family BBQ Pavilion","Forest Valley",[[1235,714]]],["23","Rock Climbing Wall","Forest Valley",[[1292,749]]],["24","Family Lawn","Forest Valley",[[1171,673]]],["25","Cocoon Cabana","Forest Valley",[[1056,578],[1118,599],[1124,638]]],["26","Forest Adventure Trail","Forest Valley",[[1115,531]]],["27","Lazy Pod","Forest Hideaway",[[914,360],[923,463]]],["28","Treehouse Pod","Forest Hideaway",[[1031,450]]],["29","Aqua Gym","Forest Hideaway",[[948,426]]],["30","Spa Bed","Forest Hideaway",[[962,380]]],["31","Spa Seats","Forest Hideaway",[[919,404]]],["32","Foot Massage Pool","Forest Hideaway",[[866,443]]],["33","Water Bed","Forest Hideaway",[[793,540]]],["34","Family Pool","Forest Hideaway",[[681,582]]],["35","Family Deck","Forest Hideaway",[[709,614]]],["36","Main Deck","Forest Hideaway",[[674,540]]],["37","Party Pavilion 1","Forest Hideaway",[[700,258]]],["38","Party Pavilion 2","Forest Hideaway",[[726,287]]],["39","Recreational Tennis Court","Forest Hideaway",[[861,313]]],["40","Function Room 1 (Clubhouse Level 2)","Forest Hideaway",[[613,527]]],["41","Function Room 2 (Clubhouse Level 2)","Forest Hideaway",[[692,510]]],["42","Function Room 3 (Clubhouse Level 2)","Forest Hideaway",[[718,451]]],["43","Gymnasium (Clubhouse Level 2)","Forest Hideaway",[[754,377]]],["44","Kids Water Play","Forest Hideaway",[[687,308]]],["45","Kids Pool","Forest Hideaway",[[676,361]]],["46","Poolside Retreat","Forest Hideaway",[[700,471]]],["47","Changing Rooms","Forest Hideaway",[[715,406],[750,937]]],["48","Floating Cabana","Forest Hideaway",[[235,759],[298,738],[362,718],[424,695],[249,796],[311,774],[375,755],[438,732]]],["49","The Grand Alley","Forest Hideaway",[[337,747]]],["50","Cabana Park","Forest Hideaway",[[608,763],[639,812]]],["51","Water Courtyard","Forest Hideaway",[[517,836]]],["52","Lounge","Forest Hideaway",[[484,789]]],["53","50m Lap Pool","Forest Creek",[[291,1023]]],["54","Pool Deck","Forest Creek",[[430,1008]]],["55","Tot Play","Forest Creek",[[69,1057]]],["56","Fitness Park","Forest Creek",[[198,1158]]],["57","Swing Garden","Forest Creek",[[268,1179]]],["58","Forest Hammock","Forest Creek",[[856,786]]],["59","Forest Deck","Forest Creek",[[978,727],[768,836]]],["60","Water Oasis","Forest Creek",[[933,775],[817,833]]],["61","Yoga Lawn","Forest Creek",[[1127,710]]],["62","Putting Green","Private Villa",[[124,663]]],["63","Play Lawn","Private Villa",[[142,548]]],["64","Adventure Playground","Private Villa",[[167,465]]],["65","Forest Villa Dining","Private Villa",[[257,480]]],["66","Forest Gourmet Dining","Private Villa",[[356,474]]],["67","Spa Pool","Private Villa",[[268,448]]],["68","Dip Pool","Private Villa",[[342,447]]],["69","Forest Creek","Private Villa",[[240,516]]],["70","Jogging Trail","Private Villa",[[333,527]]],["A","Genset","Ancillary",[[1345,851]]],["B","Bin Centre (B1)","Ancillary",[[1019,414]]],["C","Side Gate","Ancillary",[[305,1276]]],["D","Guardhouse","Ancillary",[[574,1117]]],["E","Management Office","Ancillary",[[526,1120]]],["F","Ventilation Shaft","Ancillary",[[935,311],[474,459],[100,756],[45,1112],[1186,577],[1138,631],[1180,716],[1280,728],[1333,813],[1265,981],[994,1325]]],["G","Substation (B1)","Ancillary",[[1300,833]]],["H","Water Tank (Roof)","Ancillary",[[201,695],[532,582],[666,726],[820,636],[460,872],[516,855],[142,988],[268,1124],[463,1072],[772,944],[948,850],[991,822],[1215,1051],[1060,1181]]],["I","Bicycle Park","Ancillary",[[121,1151]]]])for(const p of P){const t=name.replace(/ \((Clubhouse Level 2|B1|Roof)\)$/,'');let y=Y[k]||3,low=null,R=null,bd=22;
+  for(const r of GND.rooms){const d=Math.hypot(r.p[0]-p[0],r.p[1]-p[1]);if(d<bd){bd=d;R=r}}
+  if(R&&'3 4 5 6 7 8 9 10 47 50 51 52 E'.split(' ').includes(k)){const a=R.a*Math.PI/180,q=(R.d/2+7)/S;y=4.4;low=[[R.p[0]-Math.sin(a)*R.s*q,R.p[1]+Math.cos(a)*R.s*q],R.p]}
+  const sp=tag(t,'place'),[X,Z]=toW(p);sp.position.set(X,y,Z);sp.visible=false;scene.add(sp);facLabels.push(sp);
+  FAC.push({t,name,k,z,p,y,low,quiet:/^[ABFGH]$/.test(k)||/Level 2/.test(name)})}}
+
 {const r=rnd(33),n=COURT.length,L=LOBES[1].concat([[.1,.62,.05,.42]]),lv=new THREE.InstancedMesh(cards(L,PHONE?9:14,88),TREE.leaf,n),tk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.55,1,1,8).translate(0,.5,0),TREE.bark,n),M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();
  COURT.forEach(([x,z,R,h],i)=>{q.setFromAxisAngle(_Yf,r()*6);M.compose(new THREE.Vector3(x,h-R*1.25,z),q,new THREE.Vector3(R,R*1.2,R));lv.setMatrixAt(i,M);lv.setColorAt(i,c.setHex(0x648f45).multiplyScalar(1.7));M.compose(new THREE.Vector3(x,0,z),q,new THREE.Vector3(.2,h-R*.6,.2));tk.setMatrixAt(i,M)});
  lv.castShadow=lv.receiveShadow=tk.castShadow=true;scene.add(lv,tk)}
@@ -1381,10 +1390,18 @@ const openSun=on=>{sunBox.hidden=!on;sunBtn.hidden=on;if(!on)playSun(0);(on?hour
 hour.oninput=setSun;season.onchange=setSun;timesBox.onclick=e=>{const t=e.target.dataset.t;if(t){hour.value=t;setSun()}};
 
 // facilities picker
-{const fsel=document.getElementById('facGo');fsel.innerHTML+=FAC.map((f,i)=>`<option value="${i}">${f.name}</option>`).sort((a,b)=>a.replace(/^[^>]*>/,'').localeCompare(b.replace(/^[^>]*>/,''))).join('');
+{const fsel=document.getElementById('facGo');fsel.innerHTML+=[...new Set(FAC.map(f=>f.z))].map(z=>`<optgroup label="${z}">${FAC.filter((f,i)=>f.z===z&&FAC.findIndex(g=>g.k===f.k)===i).map(f=>{const n=FAC.filter(g=>g.k===f.k).length;return`<option value="${f.k}">${f.k} · ${f.name}${n>1?` × ${n}`:''}</option>`}).join('')}</optgroup>`).join('');
  const fb=document.getElementById('flabels');let all=false;
- const show=()=>facLabels.forEach((l,i)=>l.visible=all||String(i)===fsel.value);
- fsel.onchange=()=>{const f=FAC[+fsel.value];show();if(!f||fsel.value==='')return;const [x,z]=toW(f.p);flyTo(new THREE.Vector3(x+22,62,z+48),new THREE.Vector3(x,0,z));peek()};
+ const show=()=>facLabels.forEach((l,i)=>{l.first=FAC[i].k===fsel.value;l.visible=all&&!/^[FH]$/.test(FAC[i].k)||l.first});
+ fsel.onchange=()=>{const L=FAC.filter(f=>f.k===fsel.value),f=L[0];show();if(!f)return;
+  if(f.low&&(L.length<2||f.k!=='47')){const a=toW(f.low[0]),b=toW(f.low[1]);flyTo(new THREE.Vector3(a[0],2.4,a[1]),new THREE.Vector3(b[0],1.7,b[1]));peek();return}
+  // several of them: stand back far enough to see them all
+  const q=L.map(f=>toW(f.p)),mm=i=>[Math.min(...q.map(p=>p[i])),Math.max(...q.map(p=>p[i]))],[x0,x1]=mm(0),[z0,z1]=mm(1),x=(x0+x1)/2,z=(z0+z1)/2,r=Math.hypot(x1-x0,z1-z0)/2,y=f.k==='H'?48:0;let best=null,bs=1e9;
+  // look from the side where no block stands in the way
+  const inP=(P,X,Z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [a,b]=P[i],[d,e]=P[j];if((b>Z)!==(e>Z)&&X<(d-a)*(Z-b)/(e-b)+a)c=!c}return c},top=floors*STOREY+4,
+   CH=[[700,325],[790,368],[756,418],[731,453],[716,503],[680,541],[612,556],[554,556],[549,484],[645,484],[660,448],[670,388]].map(toW),PL=[...[...Object.values(F.stacks).map(s=>s.poly.map(toW)),...cores.map(c=>c.pts)].map(P=>[P,top]),...[...F.nb.tenet,...F.nb.hdb,...F.nb.sub].map(t=>[t.poly.map(toW),(t.h||(t.L||17)*3.1)+5]),...(q.some(p=>inP(CH,...p))?[]:[[CH,13]])],hid=(p,C)=>{for(let t=.02;t<1;t+=.02){const Y=y+2+(C[1]-y-2)*t;const X=p[0]+(C[0]-p[0])*t,Z=p[1]+(C[2]-p[1])*t;if(PL.some(([P,H])=>Y<H&&inP(P,X,Z)))return 1}return 0},near=[[6,0],[-6,0],[0,6],[0,-6]];
+  [[53,62],[38,70],[22,78],[6,84]].forEach(([d,h],e)=>{for(let i=-8;i<8;i++){const a=.43+i*Math.PI/8,D=d*(1+r*.021),C=[x+Math.sin(a)*D,h+y+r*1.25,z+Math.cos(a)*D],s=q.reduce((n,p)=>n+hid(p,C)*10+near.reduce((m,o)=>m+hid([p[0]+o[0],p[1]+o[1]],C),0)*1.5,0)+e*2.2+Math.abs(i)*.5;if(s<bs){bs=s;best=C}}});
+  flyTo(new THREE.Vector3(...best),new THREE.Vector3(x,y,z));peek()};
  fb.onclick=()=>{all=!all;fb.setAttribute('aria-pressed',all);show()}}
 // disclaimer: shown on first visit in this browser, and from the link
 {const d=document.getElementById('disc');let seen=false;try{seen=localStorage.getItem('aot-disc')==='1'}catch(e){}
@@ -1411,7 +1428,7 @@ const WM=(()=>{const w=W/2,h=H/2,c=document.createElement('canvas');c.width=w;c.
  for(const p of F.pools){g.beginPath();for(const r of [p.o,...(p.h||[])]){r.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.closePath()}g.fill('evenodd');g.lineWidth=.7/S;g.lineJoin='round';g.stroke()}
  for(const p of [[[712,352],[762,374],[738,408],[704,392]],[[572,502],[606,504],[606,538],[572,540]]])poly(p,.35);        // rooms under the clubhouse
  {const a=-18*Math.PI/180,q=7.3/S,s=[[-q,-q],[q,-q],[q,q],[-q,q]].map(([x,y])=>[594+x*Math.cos(a)-y*Math.sin(a),919+x*Math.sin(a)+y*Math.cos(a)]);poly(s,.2)}
- disc([777,433],4.9);disc([1031,450],6);for(const p of [[1056,567],[1103,596],[1108,639]])disc(p,1.9);
+ disc([777,433],4.9);disc([1031,450],6);for(const p of [[1056,578],[1118,599],[1124,638]])disc(p,1.9);
  const d=g.getImageData(0,0,w,h).data;return{w,h,at:(x,z)=>{const i=Math.round((x+W*S/2)/S/2),j=Math.round((z+H*S/2)/S/2);return i>=0&&j>=0&&i<w&&j<h&&d[(j*w+i)*4]>127}}})();
 // blades of grass around the walker, only where the plan shows lawn
 const LG=(()=>{const c=document.createElement('canvas');c.width=W/2;c.height=H/2;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(planTex.image,0,0,W/2,H/2);const d=g.getImageData(0,0,W/2,H/2).data;return(x,z)=>{const i=Math.round((x+W*S/2)/S/2),j=Math.round((z+H*S/2)/S/2);if(i<0||j<0||i>=W/2||j>=H/2)return null;const o=(j*(W/2)+i)*4,r=d[o],v=d[o+1],b=d[o+2];return d[o+3]>200&&v>r+7&&v>b+26&&v>104?[r,v,b]:null}})();
@@ -1463,7 +1480,7 @@ function walkStep(dt){let mx=walk.stick[0],mz=walk.stick[1];for(const k of walk.
  if(vx!==undefined){const nx=walk.x+vx*dt,nz=walk.z+vz*dt;if(WM.at(nx,nz)){walk.x=nx;walk.z=nz;if((walk.trip+=Math.hypot(vx,vz)*dt)>6)wEl('walkHint').hidden=true}else if(WM.at(nx,walk.z)&&Math.abs(vx)>.05)walk.x=nx;else if(WM.at(walk.x,nz)&&Math.abs(vz)>.05)walk.z=nz;else walk.goal=null}
  walk.y+=(floorY(walk.x,walk.z)-walk.y)*Math.min(1,dt*8);camera.position.set(walk.x,walk.y+1.65,walk.z);camera.rotation.order='YXZ';camera.rotation.set(walk.pitch,-walk.yaw,0);
  if(wFrame++%3)return;const k=mk(),x=(walk.x+W*S/2)/S*k,y=((walk.z+H*S/2)/S-MB[1])*k;wctx.drawImage(mapBase,0,0);wctx.save();wctx.translate(x,y);wctx.rotate(walk.yaw);wctx.fillStyle='#c8372d55';wctx.beginPath();wctx.moveTo(0,0);wctx.arc(0,0,wmap.width*.13,-2.1,-1.04);wctx.fill();wctx.fillStyle='#c8372d';wctx.strokeStyle='#fff';wctx.lineWidth=3;wctx.beginPath();wctx.arc(0,0,8,0,7);wctx.fill();wctx.stroke();wctx.restore();
- let best=null,bd=17;for(const f of FAC){const [a,b]=toW(f.p),d=Math.hypot(a-walk.x,b-walk.z);if(d<bd){bd=d;best=f.name}}
+ let best=null,bd=17;for(const f of FAC){if(f.quiet)continue;const [a,b]=toW(f.p),d=Math.hypot(a-walk.x,b-walk.z);if(d<bd){bd=d;best=f.t}}
  if(!best){let q=22;for(const c of cores){const d=Math.hypot(c.mx-walk.x,c.mz-walk.z);if(d<q){q=d;best='Block '+c.b}}}
  best=best||'';if(best!==wPlace){wPlace=best;wEl('wplace').textContent=best;wEl('wplace').hidden=!best}}
 

@@ -144,10 +144,18 @@ const openSun=on=>{sunBox.hidden=!on;sunBtn.hidden=on;if(!on)playSun(0);(on?hour
 hour.oninput=setSun;season.onchange=setSun;timesBox.onclick=e=>{const t=e.target.dataset.t;if(t){hour.value=t;setSun()}};
 
 // facilities picker
-{const fsel=document.getElementById('facGo');fsel.innerHTML+=FAC.map((f,i)=>`<option value="${i}">${f.name}</option>`).sort((a,b)=>a.replace(/^[^>]*>/,'').localeCompare(b.replace(/^[^>]*>/,''))).join('');
+{const fsel=document.getElementById('facGo');fsel.innerHTML+=[...new Set(FAC.map(f=>f.z))].map(z=>`<optgroup label="${z}">${FAC.filter((f,i)=>f.z===z&&FAC.findIndex(g=>g.k===f.k)===i).map(f=>{const n=FAC.filter(g=>g.k===f.k).length;return`<option value="${f.k}">${f.k} · ${f.name}${n>1?` × ${n}`:''}</option>`}).join('')}</optgroup>`).join('');
  const fb=document.getElementById('flabels');let all=false;
- const show=()=>facLabels.forEach((l,i)=>l.visible=all||String(i)===fsel.value);
- fsel.onchange=()=>{const f=FAC[+fsel.value];show();if(!f||fsel.value==='')return;const [x,z]=toW(f.p);flyTo(new THREE.Vector3(x+22,62,z+48),new THREE.Vector3(x,0,z));peek()};
+ const show=()=>facLabels.forEach((l,i)=>{l.first=FAC[i].k===fsel.value;l.visible=all&&!/^[FH]$/.test(FAC[i].k)||l.first});
+ fsel.onchange=()=>{const L=FAC.filter(f=>f.k===fsel.value),f=L[0];show();if(!f)return;
+  if(f.low&&(L.length<2||f.k!=='47')){const a=toW(f.low[0]),b=toW(f.low[1]);flyTo(new THREE.Vector3(a[0],2.4,a[1]),new THREE.Vector3(b[0],1.7,b[1]));peek();return}
+  // several of them: stand back far enough to see them all
+  const q=L.map(f=>toW(f.p)),mm=i=>[Math.min(...q.map(p=>p[i])),Math.max(...q.map(p=>p[i]))],[x0,x1]=mm(0),[z0,z1]=mm(1),x=(x0+x1)/2,z=(z0+z1)/2,r=Math.hypot(x1-x0,z1-z0)/2,y=f.k==='H'?48:0;let best=null,bs=1e9;
+  // look from the side where no block stands in the way
+  const inP=(P,X,Z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [a,b]=P[i],[d,e]=P[j];if((b>Z)!==(e>Z)&&X<(d-a)*(Z-b)/(e-b)+a)c=!c}return c},top=floors*STOREY+4,
+   CH=[[700,325],[790,368],[756,418],[731,453],[716,503],[680,541],[612,556],[554,556],[549,484],[645,484],[660,448],[670,388]].map(toW),PL=[...[...Object.values(F.stacks).map(s=>s.poly.map(toW)),...cores.map(c=>c.pts)].map(P=>[P,top]),...[...F.nb.tenet,...F.nb.hdb,...F.nb.sub].map(t=>[t.poly.map(toW),(t.h||(t.L||17)*3.1)+5]),...(q.some(p=>inP(CH,...p))?[]:[[CH,13]])],hid=(p,C)=>{for(let t=.02;t<1;t+=.02){const Y=y+2+(C[1]-y-2)*t;const X=p[0]+(C[0]-p[0])*t,Z=p[1]+(C[2]-p[1])*t;if(PL.some(([P,H])=>Y<H&&inP(P,X,Z)))return 1}return 0},near=[[6,0],[-6,0],[0,6],[0,-6]];
+  [[53,62],[38,70],[22,78],[6,84]].forEach(([d,h],e)=>{for(let i=-8;i<8;i++){const a=.43+i*Math.PI/8,D=d*(1+r*.021),C=[x+Math.sin(a)*D,h+y+r*1.25,z+Math.cos(a)*D],s=q.reduce((n,p)=>n+hid(p,C)*10+near.reduce((m,o)=>m+hid([p[0]+o[0],p[1]+o[1]],C),0)*1.5,0)+e*2.2+Math.abs(i)*.5;if(s<bs){bs=s;best=C}}});
+  flyTo(new THREE.Vector3(...best),new THREE.Vector3(x,y,z));peek()};
  fb.onclick=()=>{all=!all;fb.setAttribute('aria-pressed',all);show()}}
 // disclaimer: shown on first visit in this browser, and from the link
 {const d=document.getElementById('disc');let seen=false;try{seen=localStorage.getItem('aot-disc')==='1'}catch(e){}
