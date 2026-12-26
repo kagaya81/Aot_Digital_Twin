@@ -206,26 +206,26 @@ const [ripN,ripC]=rippleMaps();ripN.repeat.set(1/11,1/11);ripC.repeat.set(1/5,1/
 const WY=-.13,wp=positionWorld.xz,wT=time.mul(uWind);
 const wn=(()=>{const a=texture(ripN,wp.mul(.085).add(vec2(wT.mul(.011),wT.mul(.007)))).xy,b=texture(ripN,wp.mul(.23).sub(vec2(wT.mul(.013),wT.mul(-.017)))).xy;return a.add(b.mul(.7)).sub(.85).mul(2)})();
 const poolTile=canvasTex(g=>{const r=rnd(19);for(let j=0;j<32;j++)for(let i=0;i<32;i++){const v=r();g.fillStyle=`rgb(${60+v*50|0},${150+v*48|0},${158+v*46|0})`;g.fillRect(i*16,j*16,16,16)}g.strokeStyle='#d8efee70';g.lineWidth=1.2;for(let i=0;i<=32;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16,512);g.moveTo(0,i*16);g.lineTo(512,i*16);g.stroke()}},512,512);
-function waterMaterial(mirror){const m=new THREE.MeshStandardNodeMaterial({roughness:mirror?1:.06,metalness:0,envMapIntensity:1}),wave=wn.mul(.16);
+function waterMaterial(mirror,dark){const m=new THREE.MeshStandardNodeMaterial({roughness:mirror?1:.06,metalness:0,envMapIntensity:1}),wave=wn.mul(dark?.06:.16);
  const nW=normalize(vec3(wave.x,1,wave.y)),V=normalize(cameraPosition.sub(positionWorld)),F=pow(oneMinus(max(dot(normalize(vec3(wave.x.mul(.35),1,wave.y.mul(.35))),V),0)),3.2).mul(.92).add(.06).toVar();
  // the floor seen through moving water, with sunlight focused on it
  const p=wp.add(wn.mul(.22)),floor=texture(poolTile,p.mul(.36)).rgb,ca=texture(ripC,p.mul(.21)).g.mul(texture(ripC,p.mul(.13).add(wT.mul(.012))).g),deep=mix(vec3(.03,.235,.27),vec3(.014,.145,.195),mx_noise_float(vec3(wp.mul(.07),2)).mul(.5).add(.5));
- const body=mix(floor.mul(vec3(.42,.86,.9)),deep,.52).mul(ca.mul(1.5).add(.72));
+ const body=dark?mix(vec3(.016,.034,.038),floor.mul(vec3(.3,.24,.2)),.16).mul(ca.mul(.7).add(.75)):mix(floor.mul(vec3(.42,.86,.9)),deep,.52).mul(ca.mul(1.5).add(.72));      // dark: a garden pond on dark stone
  m.normalNode=transformDirection(nW,cameraViewMatrix);m.colorNode=vec4(mirror?body.mul(oneMinus(F)):body,1);
- const R=reflect(V.negate(),nW),glint=pow(max(dot(R,U.sunDir),0),420).mul(uSun).mul(1.4).add(vec3(.03,.42,.5).mul(uNight).mul(ca.mul(1.4).add(.5)).mul(oneMinus(F)));
+ const R=reflect(V.negate(),nW),glint=pow(max(dot(R,U.sunDir),0),420).mul(uSun).mul(1.4).add(vec3(...(dark?[.02,.07,.09]:[.03,.42,.5])).mul(uNight).mul(ca.mul(1.4).add(.5)).mul(oneMinus(F)));
  if(mirror){m.emissiveNode=mirror.rgb.mul(F).add(glint)}else m.emissiveNode=glint;return m}
-const waterPlain=waterMaterial(null);let waterMirror=null;
+const waterPlain=waterMaterial(null),pondPlain=waterMaterial(null,true);let waterMirror=null,pondMirror=null;
 // all pools share one water level, so one mirrored view of the scene serves them all
 const mirRT=TOP===2?new THREE.RenderTarget(2,2,{type:THREE.HalfFloatType}):null,mirCam=new THREE.PerspectiveCamera(),mirSize=new THREE.Vector2(),flipW=new THREE.Matrix4().makeScale(1,-1,1).setPosition(0,2*WY,0),flipL=new THREE.Matrix4().makeScale(1,-1,1);
 mirCam.matrixAutoUpdate=mirCam.matrixWorldAutoUpdate=false;
-if(mirRT)waterMirror=waterMaterial(texture(mirRT.texture,vec2(screenUV.x,oneMinus(screenUV.y)).add(wn.mul(vec2(.012,.03)))));
+if(mirRT)[waterMirror,pondMirror]=[0,1].map(d=>waterMaterial(texture(mirRT.texture,vec2(screenUV.x,oneMinus(screenUV.y)).add(wn.mul(vec2(.012,.03)))),!!d));
 function drawMirror(hide){renderer.getDrawingBufferSize(mirSize).multiplyScalar(.5).floor();mirRT.setSize(Math.max(2,mirSize.x),Math.max(2,mirSize.y));camera.updateMatrixWorld();
  mirCam.coordinateSystem=camera.coordinateSystem;mirCam._reversedDepth=camera.reversedDepth;mirCam.near=camera.near;mirCam.far=camera.far;mirCam.fov=camera.fov;mirCam.aspect=camera.aspect;
  mirCam.matrixWorld.copy(flipW).multiply(camera.matrixWorld).multiply(flipL);mirCam.matrixWorldInverse.copy(mirCam.matrixWorld).invert();mirCam.matrix.copy(mirCam.matrixWorld);mirCam.projectionMatrix.copy(camera.projectionMatrix);mirCam.projectionMatrix.elements[9]*=-1;mirCam.projectionMatrixInverse.copy(mirCam.projectionMatrix).invert();
  const was=[...waters,...hide].filter(o=>o.visible);for(const o of was)o.visible=false;dome.position.setFromMatrixPosition(mirCam.matrixWorld);const rt=renderer.getRenderTarget();renderer.setRenderTarget(mirRT);renderer.render(scene,mirCam);renderer.setRenderTarget(rt);for(const o of was)o.visible=true;dome.position.copy(camera.position)}
-const waters=[];const setWater=on=>{const m=on&&waterMirror||waterPlain;for(const w of waters)if(w.material!==m)w.material=m};
+const waters=[];const setWater=on=>{for(const w of waters){const m=w.userData.dk?on&&pondMirror||pondPlain:on&&waterMirror||waterPlain;if(w.material!==m)w.material=m}};
 const copingMat=new THREE.MeshStandardMaterial({color:0xefece4,roughness:.7});
-for(const p of F.pools){const g=new THREE.ShapeGeometry(shapeOf(p.o));g.rotateX(-Math.PI/2);g.translate(0,WY,0);const m=new THREE.Mesh(g,waterPlain);m.receiveShadow=true;scene.add(m);waters.push(m)}
+for(const p of F.pools){const g=new THREE.ShapeGeometry(shapeOf(p.o));g.rotateX(-Math.PI/2);g.translate(0,WY,0);const m=new THREE.Mesh(g,p.dk?pondPlain:waterPlain);m.userData.dk=p.dk;m.receiveShadow=true;scene.add(m);waters.push(m)}
 // stone edge: a 30 cm border from just above the paving down to the water; pale for the swimming pools, darker for the garden water
 {const top=.015,hh=top-WY,cy=(top+WY)/2,E=[],J=[],M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),pale=new THREE.Color(0xc9c5bb),dark=new THREE.Color(0x7b7873);
  for(const p of F.pools){const w=p.o.map(toW),A=Math.abs(w.reduce((s,a,i)=>{const b=w[(i+1)%w.length];return s+a[0]*b[1]-b[0]*a[1]},0))/2,c=A>350?pale:dark;

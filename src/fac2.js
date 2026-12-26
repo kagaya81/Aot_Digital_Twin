@@ -50,9 +50,6 @@
   for(const [a,b] of batten){const A=toW(a),B=toW(b),L=Math.hypot(B[0]-A[0],B[1]-A[1]),n=Math.round(L/.28);for(let i=0;i<=n;i++){const x=A[0]+(B[0]-A[0])*i/n,z=A[1]+(B[1]-A[1])*i/n;bar(rib,V3(x,.1,z),V3(x,H,z),.09,.14)}}
   const c=pl.reduce((a,p)=>[a[0]+p[0]/pl.length,a[1]+p[1]/pl.length],[0,0]),[x,z]=toW(c);const l=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.05,16),lampMat);l.position.set(x,H-.08,z);g.add(l);
   const t=add(new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.08,20),mTimber));t.position.set(x,.75,z);const tl=add(new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.75,8),mDark));tl.position.set(x,.37,z)}
- canopy([[1223,672],[1238,676],[1254,682],[1249,712],[1249,746],[1233,746],[1218,745],[1217,722],[1219,696]],3.3,{posts:[[1226,678],[1249,687],[1246,742],[1221,741],[1246,714]],batten:[[[1224,676],[1250,684]],[[1220,742],[1247,743]]]});label('Family BBQ Pavilion',[1236,700],8);
- canopy([[1240,764],[1262,777],[1285,794],[1274,808],[1263,821],[1245,804],[1226,790]],3.3,{posts:[[1241,768],[1281,795],[1263,817],[1230,790]],batten:[[[1240,768],[1229,788]],[[1281,797],[1265,816]]]});label('Alfresco Pavilion',[1262,782],8);
- canopy([[1305,883],[1320,892],[1334,903],[1326,934],[1312,960],[1297,949],[1283,936],[1297,912]],3.3,{posts:[[1306,888],[1330,904],[1311,955],[1287,936],[1324,932]],batten:[[[1306,887],[1331,903]],[[1286,937],[1311,956]]]});label('Waterfront Dining Pavilion',[1318,918],8);
  canopy([[703,243],[748,289],[728,308],[683,262]],3.4,{posts:[[704,250],[742,289],[728,302],[690,262],[716,284]],batten:[[[704,249],[690,262]]]});label('Party Pavilions',[705,275],8);
 
  // Water stream pavilions: long roofs on paired bronze columns either side of the courtyard
@@ -83,8 +80,7 @@
   const sg=new THREE.SphereGeometry(1.25,20,12,0,6.2832,0,1.75),sm=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8,side:THREE.DoubleSide});
   for(const [p,ry] of [[[974,731],.5],[[985,724],1.4],[[762,840],.4],[[775,835],1.3],[[854,788],.9]]){const c=W2(p),o=add(new THREE.Mesh(sg,sm));o.position.set(c.x,1.15,c.z);o.rotation.set(0,ry,1.15);const s=add(new THREE.Mesh(new THREE.CylinderGeometry(.95,.8,.35,18),mWhite));s.position.set(c.x,.5,c.z)}}
 
- // rock climbing wall (23)
-/*ROCK*/
+/*PAV*/
  // adventure playground (64): timber towers, bridges, green slide
  {const v=W2([168,464]),post=(x,z,h)=>{const c=add(new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,h,8),timberMat));c.position.set(v.x+x,h/2,v.z+z)},bx=(x,y,z,a,b,e,m,ry=0)=>{const q=add(new THREE.Mesh(new THREE.BoxGeometry(a,b,e),m));q.position.set(v.x+x,y,v.z+z);q.rotation.y=ry;return q},pan=M(0xcdb083,{roughness:.8});
   const blob=(x,z,rx,rz,y,c,a=0)=>{const q=new THREE.Mesh(new THREE.CircleGeometry(1,40),M(c,{roughness:.95}));q.rotation.set(-Math.PI/2,0,a);q.scale.set(rx,rz,1);q.position.set(v.x+x,y,v.z+z);q.receiveShadow=true;g.add(q)};
@@ -94,6 +90,4 @@
   const sm=new THREE.MeshStandardMaterial({color:0x1f7a46,roughness:.35}),cv=new THREE.CatmullRomCurve3([V3(v.x-2.9,1.7,v.z+1.8),V3(v.x-3.1,1.4,v.z+2.6),V3(v.x-3.6,.7,v.z+4),V3(v.x-3.9,.28,v.z+5.1)]),ps=cv.getPoints(10);const sl=[];for(let i=1;i<ps.length;i++)bar(sl,ps[i-1],ps[i],.1,1);SLIDE.push([sl,sm]);
   label('Adventure Playground',[168,464],9)}
 /*GROUND*/
- // plant room by the carpark ramp
- {const c=W2([1345,852]),b=add(new THREE.Mesh(new THREE.BoxGeometry(6.6,2.6,3.6),[crownMat,crownMat,mRoofG,mWall,crownMat,crownMat]));b.position.set(c.x,1.3,c.z);b.rotation.y=yawOf(42)}
  {const many=(L,mat)=>{if(!L.length)return;const im=new THREE.InstancedMesh(unitBox,mat,L.length);L.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=im.receiveShadow=true;scene.add(im)};many(slat,slatMat);many(rib,timberRib);many(cream,mWhite);for(const [l,m] of SLIDE)many(l,m)}

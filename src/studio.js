@@ -1,7 +1,10 @@
 // ---- furnishing: the showroom's design tool opens over the page, with a picture of this balcony's view outside its windows ----
 let studio=null;
+// files can only be saved through Claude's own download service, which some visitors do not have: then the design tool offers a code to copy
+let saverP;const saver=()=>saverP||(saverP=(async()=>{try{if(window.claude&&claude.use)return await claude.use('downloads');if(/claude/.test(location.hostname)||location.origin==='null')return null;
+ return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)}}}catch{return null}})());
 const toStudio=(m,tr)=>studio&&studio.fr.contentWindow&&studio.fr.contentWindow.postMessage({src:'aot-estate',...m},'*',tr||[]);
-function openStudio(){const h=inside;if(!h||studio)return;h.touched=true;h.path=null;const fr=document.createElement('iframe'),k=homeKey(h.at);fr.id='homeFrame';fr.title=`Furnish ${h.at.name}, Type ${h.H.P.name}`;fr.allow='fullscreen';fr.src=`${HOME_AT}index.html?estate=1${wantGL?'&webgl=1':''}${h.H.P.mir||h.H.P.pes?'&v='+(h.H.P.pes?'p':'')+(h.H.P.mir?'m':''):''}#${h.H.P.t}`;studio={fr,at:h.at};document.body.append(fr);door.hidden=false;say('Opening the design tool',0);waitStudio()}
+function openStudio(){const h=inside;if(!h||studio)return;h.touched=true;h.path=null;const fr=document.createElement('iframe'),k=homeKey(h.at);fr.id='homeFrame';fr.title=`Furnish ${h.at.name}, Type ${h.H.P.name}`;fr.allow='fullscreen; clipboard-write';fr.src=`${HOME_AT}index.html?estate=1${wantGL?'&webgl=1':''}${h.H.P.mir||h.H.P.pes?'&v='+(h.H.P.pes?'p':'')+(h.H.P.mir?'m':''):''}#${h.H.P.t}`;studio={fr,at:h.at};document.body.append(fr);door.hidden=false;say('Opening the design tool',0);waitStudio()}
 // give up only when nothing has arrived for a minute, so a slow connection still gets there
 function waitStudio(){clearTimeout(studio.tm);studio.tm=setTimeout(studioFail,60000)}
 function closeStudio(){if(!studio)return;clearTimeout(studio.tm);studio.fr.remove();studio=null;door.hidden=true}
@@ -21,6 +24,8 @@ async function shootView(at){const N=PHONE?1024:1536,out=[],H=Math.PI/2,yaw=Math
  return out}
 addEventListener('message',async e=>{const d=e.data,s=studio;if(!s||!d||d.src!=='aot-home'||e.source!==s.fr.contentWindow)return;if(!s.on)waitStudio();
  if(d.t==='hello'&&!s.busy){s.busy=true;try{const f=await shootView(s.at);if(f&&studio===s)toStudio({t:'view',faces:f.length?f:null,night:uNight.value},f)}catch(x){console.error(x);if(studio===s)studioFail()}s.busy=false}
+ else if(d.t==='files?')saver().then(f=>toStudio({t:'files',ok:!!f}));
+ else if(d.t==='save')saver().then(f=>f?f.save({filename:String(d.name),data:String(d.text)}):Promise.reject({code:'unavailable'})).then(()=>toStudio({t:'saved',ok:true}),x=>toStudio({t:'saved',ok:false,code:x&&x.code}));
  else if(d.t==='design'){s.put=s.at&&inside?inside.H.apply(d.d).then(()=>designs('put',homeKey(s.at),d.d)).catch(console.warn):null}
  else if(d.t==='progress'&&!s.on&&d.f>(s.f||0)){s.f=d.f;say('Opening the design tool',d.f)}
  else if(d.t==='ready'){clearTimeout(s.tm);s.on=true;s.fr.classList.add('on');s.fr.focus();door.hidden=true;setTimeout(()=>{if(studio===s&&!s.out)s.rest=true},1100)}
